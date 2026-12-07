@@ -19,3 +19,7 @@ services:
         sync: false
       - key: PUBLIC_URL
         value: https://mindshiftbooks.shop
+      - key: BREVO_API_KEY
+        sync: false
+      - key: BREVO_BANK_OTP_TEMPLATE_ID
+        value: "3"

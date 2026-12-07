@@ -4,6 +4,7 @@
 const express = require('express');
 const helmet = require('helmet');
 const compression = require('compression');
+const rateLimit = require('express-rate-limit');
 const path = require('path');
 const { requireUser } = require('./lib/shared');
 
@@ -22,6 +23,8 @@ app.use(helmet({
   crossOriginResourcePolicy: { policy: 'same-site' }
 }));
 app.use(compression());
+app.use(express.json({ limit: '100kb' }));
+app.use('/api/', rateLimit({ windowMs: 15 * 60 * 1000, max: 300, standardHeaders: true, legacyHeaders: false, message: { error: 'Too many requests, please try again later.' } }));
 
 app.use((req, res, next) => { if (!LIVE) res.set('X-Robots-Tag', 'noindex, nofollow'); next(); });
 app.get('/robots.txt', (req, res) => res.type('text/plain').send(LIVE ? 'User-agent: *\nAllow: /\n' : 'User-agent: *\nDisallow: /\n'));
@@ -41,12 +44,14 @@ function toMainSite(mainPath) {
 }
 app.get('/login', toMainSite('/login'));
 app.get('/signup', toMainSite('/signup'));
+app.use(require('./routes/author'));
 app.get('/api/me', requireUser, (req, res) => res.json({ uid: req.uid, email: req.userEmail, name: req.userName }));
 
 const page = file => (req, res) => { res.set('Cache-Control', 'no-cache'); res.sendFile(path.join(PUB, file)); };
 app.get('/', page('index.html'));
-// Pages that don't exist yet. Replace each line with the real page as you build it.
-app.get('/apply', page('building.html'));
+// /apply and /dashboard are the author dashboard (first visit = the short "become an author" form).
+app.get('/apply', page('dashboard.html'));
+app.get('/dashboard', page('dashboard.html'));
 
 app.use(express.static(PUB, {
   index: false,
