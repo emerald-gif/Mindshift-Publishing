@@ -1,0 +1,280 @@
+// routes/author.js — everything an author does on MindShift Publishing:
+//   join · books (general MindShift categories) · affiliate settings + invites · earnings/royalties · bank payout details.
+// Money works exactly like the affiliate program: royalties are Pending -> Confirmed (after a hold) -> available;
+// the Monday batch (run by the affiliate service) queues anything >= ₦5,000 once bank details exist, and the admin pays it.
+const express = require('express');
+const crypto = require('crypto');
+const { admin, db, requireUser, BREVO_API_KEY, BREVO_SENDER_NAME, BREVO_SENDER_EMAIL, MIN_PAYOUT, nextMondayISO } = require('../lib/shared');
+const { CATEGORIES, BY_CODE } = require('../lib/categories');
+
+const router = express.Router();
+const TS = admin.firestore.Timestamp;
+const FV = admin.firestore.FieldValue;
+const BREVO_BANK_OTP_TEMPLATE_ID = Number(process.env.BREVO_BANK_OTP_TEMPLATE_ID || 3);   // same code-email template as affiliates
+const tsIso = t => (t && t.toDate ? t.toDate().toISOString() : null);
+const tsMs = t => (t && t.toMillis ? t.toMillis() : 0);
+const normEmail = e => String(e || '').trim().toLowerCase();
+const wrap = (fn, msg) => async (req, res) => {
+  try { await fn(req, res); } catch (e) { console.error(req.method, req.path, e); if (!res.headersSent) res.status(500).json({ error: msg }); }
+};
+
+// Platform terms (settings/publishing). Defaults: authors keep 70% of each sale, 7-day hold.
+async function getTerms() {
+  let s = {};
+  try { const d = await db.collection('settings').doc('publishing').get(); if (d.exists) s = d.data() || {}; } catch (e) {}
+  const r = Number(s.authorRoyaltyRate);
+  return { royaltyRate: Number.isFinite(r) && r >= 0.1 && r <= 0.95 ? r : 0.70, holdDays: Number.isFinite(Number(s.royaltyHoldDays)) ? Number(s.royaltyHoldDays) : 7 };
+}
+
+// ── Categories (public) ───────────────────────────────────────────────────
+router.get('/api/publishing/categories', (req, res) => {
+  res.set('Cache-Control', 'public, max-age=3600');
+  res.json({ categories: CATEGORIES });
+});
+
+// ── Author profile ────────────────────────────────────────────────────────
+async function loadAuthor(req, res) {
+  const snap = await db.collection('authors').doc(req.uid).get();
+  if (!snap.exists) { res.status(404).json({ error: 'Set up your author profile first.', code: 'no_author' }); return null; }
+  const a = snap.data();
+  if ((a.status || 'active') !== 'active') { res.status(403).json({ error: 'Your author account is suspended. Contact contact@mindshiftbooks.shop.', code: 'suspended' }); return null; }
+  return { ref: snap.ref, data: a };
+}
+
+router.get('/api/publishing/me', requireUser, wrap(async (req, res) => {
+  const [snap, terms] = await Promise.all([db.collection('authors').doc(req.uid).get(), getTerms()]);
+  if (!snap.exists) return res.json({ author: null, terms: { royaltyPercent: Math.round(terms.royaltyRate * 100) } });
+  const a = snap.data();
+  const earned = a.earned || 0, paidOut = a.paidOut || 0, queued = Math.max(0, a.pendingPayout || 0);
+  const available = Math.max(0, earned - paidOut - queued);
+  res.json({
+    author: {
+      penName: a.penName, name: a.name, email: a.email, phone: a.phone || null, status: a.status || 'active', bank: a.bank || null,
+      sales: a.sales || 0, totalEarned: earned, totalPaidOut: paidOut, queuedPayout: queued,
+      pendingRoyalty: Math.max(0, a.pendingRoyalty || 0), availableBalance: available,
+      minPayout: MIN_PAYOUT, remainingToMinimum: Math.max(0, MIN_PAYOUT - available), nextPayoutDate: nextMondayISO()
+    },
+    terms: { royaltyPercent: Math.round(terms.royaltyRate * 100), holdDays: terms.holdDays }
+  });
+}, 'Could not load your author account.'));
+
+router.post('/api/publishing/join', requireUser, wrap(async (req, res) => {
+  const penName = String((req.body || {}).penName || '').trim().slice(0, 60);
+  const phone = String((req.body || {}).phone || '').trim().slice(0, 30);
+  if (penName.length < 2) return res.status(400).json({ error: 'Enter the name readers will see on your books.' });
+  if (!/^[+\d][\d\s()-]{6,}$/.test(phone)) return res.status(400).json({ error: 'Enter a valid phone number.' });
+  const ref = db.collection('authors').doc(req.uid);
+  if ((await ref.get()).exists) return res.json({ ok: true, existing: true });
+  const user = await db.collection('users').doc(req.uid).get();
+  await ref.set({
+    uid: req.uid, penName, name: (user.exists && user.data().name) || req.userName || penName, email: req.userEmail, phone,
+    bank: null, status: 'active', sales: 0, earned: 0, paidOut: 0, pendingPayout: 0, pendingRoyalty: 0, createdAt: TS.now()
+  });
+  res.json({ ok: true });
+}, 'Could not set up your author profile.'));
+
+// ── Books ─────────────────────────────────────────────────────────────────
+// Categories are the SAME general categories as the main site (lib/categories.js). A book has one category
+// and up to 3 of that category's sub-topics.
+function cleanBook(body, a) {
+  const b = body || {};
+  const title = String(b.title || '').trim().slice(0, 140);
+  if (title.length < 2) return { error: 'Add a title.' };
+  const cat = BY_CODE[String(b.categoryCode || '')];
+  if (!cat) return { error: 'Pick a category.' };
+  const subs = (Array.isArray(b.subcategories) ? b.subcategories : []).map(String).filter(x => cat.sub.includes(x));
+  const price = Math.round(Number(b.priceNGN));
+  if (!Number.isFinite(price) || price < 500 || price > 1000000) return { error: 'Price must be between ₦500 and ₦1,000,000.' };
+  const coverUrl = String(b.coverUrl || '').trim();
+  if (coverUrl && !/^https:\/\/\S+$/i.test(coverUrl)) return { error: 'The cover link must start with https://' };
+  return { value: {
+    title, subtitle: String(b.subtitle || '').trim().slice(0, 200), description: String(b.description || '').trim().slice(0, 4000),
+    categoryCode: cat.code, categoryLabel: cat.label, subcategories: [...new Set(subs)].slice(0, 3),
+    priceNGN: price, coverUrl: coverUrl || null, authorName: a.penName
+  } };
+}
+const bookDto = (id, b) => ({
+  id, title: b.title, subtitle: b.subtitle || '', description: b.description || '', categoryCode: b.categoryCode, categoryLabel: b.categoryLabel,
+  subcategories: b.subcategories || [], priceNGN: b.priceNGN, coverUrl: b.coverUrl || null, status: b.status || 'draft', sales: b.sales || 0,
+  affiliateEnabled: b.affiliateEnabled === true, affiliatePercent: b.affiliateRate ? Math.round(b.affiliateRate * 1000) / 10 : null
+});
+
+router.get('/api/publishing/books', requireUser, wrap(async (req, res) => {
+  const me = await loadAuthor(req, res); if (!me) return;
+  const snap = await db.collection('authorBooks').where('authorUid', '==', req.uid).limit(200).get();
+  const books = snap.docs.map(d => ({ sort: tsMs(d.data().createdAt), dto: bookDto(d.id, d.data()) })).sort((a, b) => b.sort - a.sort).map(x => x.dto);
+  res.json({ books });
+}, 'Could not load your books.'));
+
+router.post('/api/publishing/books', requireUser, wrap(async (req, res) => {
+  const me = await loadAuthor(req, res); if (!me) return;
+  const c = cleanBook(req.body, me.data); if (c.error) return res.status(400).json({ error: c.error });
+  const ref = db.collection('authorBooks').doc();   // auto id (20 chars) — also the product id used in affiliate links
+  await ref.set({ ...c.value, bookId: ref.id, authorUid: req.uid, status: 'draft', affiliateEnabled: false, affiliateRate: null, sales: 0, createdAt: TS.now(), updatedAt: TS.now() });
+  res.json({ ok: true, id: ref.id });
+}, 'Could not save your book.'));
+
+router.put('/api/publishing/books/:id', requireUser, wrap(async (req, res) => {
+  const me = await loadAuthor(req, res); if (!me) return;
+  const ref = db.collection('authorBooks').doc(String(req.params.id));
+  const snap = await ref.get();
+  if (!snap.exists || snap.data().authorUid !== req.uid) return res.status(404).json({ error: 'Book not found.' });
+  const c = cleanBook(req.body, me.data); if (c.error) return res.status(400).json({ error: c.error });
+  await ref.update({ ...c.value, updatedAt: TS.now() });
+  res.json({ ok: true });
+}, 'Could not save your book.'));
+
+// ── Affiliate, way 1: open a book to every affiliate and set the commission YOU give ──────────
+// There is no default percentage. The commission is paid out of your royalty, so it can't exceed it.
+router.put('/api/publishing/books/:id/affiliate', requireUser, wrap(async (req, res) => {
+  const me = await loadAuthor(req, res); if (!me) return;
+  const ref = db.collection('authorBooks').doc(String(req.params.id));
+  const snap = await ref.get();
+  if (!snap.exists || snap.data().authorUid !== req.uid) return res.status(404).json({ error: 'Book not found.' });
+  const enabled = !!(req.body || {}).enabled;
+  const terms = await getTerms();
+  if (!enabled) { await ref.update({ affiliateEnabled: false, updatedAt: TS.now() }); return res.json({ ok: true }); }
+  const pct = Number((req.body || {}).commissionPercent);
+  const max = Math.floor(terms.royaltyRate * 100);
+  if (!Number.isFinite(pct) || pct < 1 || pct > max) return res.status(400).json({ error: `Commission must be between 1% and ${max}% (it comes out of your ${max}% share).` });
+  await ref.update({ affiliateEnabled: true, affiliateRate: Math.round(pct * 10) / 1000, updatedAt: TS.now() });
+  res.json({ ok: true });
+}, 'Could not save the affiliate settings.'));
+
+// ── Affiliate, way 2: invite one specific affiliate by email ──────────────────────────────────
+// NO email is sent. The invite shows up on that person's Products screen in the affiliate dashboard
+// (they must be signed in with that email), where they accept or decline. Accepting gives them their own
+// link for the book at the commission set here — even if the book isn't open to everyone.
+const inviteId = (bookId, email) => crypto.createHash('sha256').update(`${bookId}|${email}`).digest('base64url').replace(/[-_]/g, '').slice(0, 20);
+const inviteDto = (id, i) => ({ id, productId: i.productId, bookTitle: i.bookTitle, email: i.email, commissionPercent: Math.round(i.commissionRate * 1000) / 10, status: i.status, createdAt: tsIso(i.createdAt) });
+
+router.get('/api/publishing/affiliate/invites', requireUser, wrap(async (req, res) => {
+  const me = await loadAuthor(req, res); if (!me) return;
+  const snap = await db.collection('affiliateInvites').where('authorUid', '==', req.uid).limit(300).get();
+  const invites = snap.docs.filter(d => d.data().status !== 'revoked')
+    .map(d => ({ sort: tsMs(d.data().createdAt), dto: inviteDto(d.id, d.data()) })).sort((a, b) => b.sort - a.sort).map(x => x.dto);
+  res.json({ invites });
+}, 'Could not load invitations.'));
+
+router.post('/api/publishing/affiliate/invites', requireUser, wrap(async (req, res) => {
+  const me = await loadAuthor(req, res); if (!me) return;
+  const { bookId, email, commissionPercent } = req.body || {};
+  const em = normEmail(email);
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(em)) return res.status(400).json({ error: 'Enter a valid email address.' });
+  if (em === normEmail(me.data.email)) return res.status(400).json({ error: 'You can\u2019t invite yourself.' });
+  const bookSnap = await db.collection('authorBooks').doc(String(bookId || '')).get();
+  if (!bookSnap.exists || bookSnap.data().authorUid !== req.uid) return res.status(404).json({ error: 'Book not found.' });
+  const terms = await getTerms(), max = Math.floor(terms.royaltyRate * 100);
+  const pct = Number(commissionPercent);
+  if (!Number.isFinite(pct) || pct < 1 || pct > max) return res.status(400).json({ error: `Commission must be between 1% and ${max}%.` });
+  const total = (await db.collection('affiliateInvites').where('authorUid', '==', req.uid).count().get()).data().count;
+  const id = inviteId(bookSnap.id, em);
+  const ref = db.collection('affiliateInvites').doc(id);
+  const existing = await ref.get();
+  if (!existing.exists && total >= 500) return res.status(400).json({ error: 'You have reached the invitation limit.' });
+  const rate = Math.round(pct * 10) / 1000;
+  if (existing.exists && existing.data().status === 'accepted') {
+    await ref.update({ commissionRate: rate, updatedAt: TS.now() });            // new rate applies to future sales
+  } else {
+    await ref.set({
+      inviteId: id, productId: bookSnap.id, bookTitle: bookSnap.data().title, authorUid: req.uid, authorName: me.data.penName,
+      email: em, commissionRate: rate, status: 'pending', createdAt: TS.now(), updatedAt: TS.now()
+    });
+  }
+  res.json({ ok: true, id });
+}, 'Could not create the invitation.'));
+
+router.post('/api/publishing/affiliate/invites/:id/revoke', requireUser, wrap(async (req, res) => {
+  const me = await loadAuthor(req, res); if (!me) return;
+  const ref = db.collection('affiliateInvites').doc(String(req.params.id));
+  const snap = await ref.get();
+  if (!snap.exists || snap.data().authorUid !== req.uid) return res.status(404).json({ error: 'Invitation not found.' });
+  await ref.update({ status: 'revoked', updatedAt: TS.now() });   // their link stops using the special rate immediately
+  res.json({ ok: true });
+}, 'Could not revoke the invitation.'));
+
+// ── Earnings (royalty ledger + payouts) ───────────────────────────────────────────────────────
+const ROY_LABEL = { pending: 'Pending', confirmed: 'Confirmed', cancelled: 'Cancelled', refunded: 'Refunded' };
+const PAYOUT_LABEL = { pending: 'Processing', processing: 'Processing', paid: 'Completed', failed: 'Failed', reversed: 'Reversed' };
+router.get('/api/publishing/earnings', requireUser, wrap(async (req, res) => {
+  const me = await loadAuthor(req, res); if (!me) return;
+  const FieldPath = admin.firestore.FieldPath;
+  const [roy, pay] = await Promise.all([
+    db.collection('authorRoyalties').where(FieldPath.documentId(), '>=', req.uid + '_').where(FieldPath.documentId(), '<', req.uid + '_\uf8ff').limit(200).get(),
+    db.collection('payouts').where('authorUid', '==', req.uid).limit(100).get().catch(() => null)
+  ]);
+  res.json({
+    royalties: roy.docs.map(d => { const r = d.data(); return {
+      id: d.id, book: r.bookTitle, date: tsIso(r.createdAt), saleAmount: r.saleAmount || 0, rate: r.royaltyRate || 0,
+      affiliateCommission: r.affiliateCommission || 0, royalty: r.amount || 0, status: ROY_LABEL[r.status] || 'Pending',
+      availableOn: r.status === 'pending' ? tsIso(r.availableAt) : null
+    }; }),
+    payouts: (pay ? pay.docs : []).map(d => ({ sort: tsMs(d.data().createdAt), dto: {
+      id: d.id, reference: 'PO-' + d.id.slice(0, 8).toUpperCase(), amount: d.data().amount || 0,
+      status: PAYOUT_LABEL[d.data().status || 'pending'] || 'Processing', createdAt: tsIso(d.data().createdAt), paidAt: tsIso(d.data().paidAt)
+    } })).sort((a, b) => b.sort - a.sort).map(x => x.dto)
+  });
+}, 'Could not load your earnings.'));
+
+// ── Bank details (email-code protected, locked while a payout is queued) — same flow as affiliates ─
+const OTP_TTL = 10 * 60 * 1000, OTP_COOLDOWN = 60 * 1000, VERIFIED_TTL = 5 * 60 * 1000;
+const maskEmail = e => { const [u, d] = String(e || '').split('@'); return u && d ? u.slice(0, 2) + '*'.repeat(Math.max(1, u.length - 2)) + '@' + d : e; };
+async function sendOtp(email, name, code) {
+  if (!BREVO_API_KEY || !email) return { ok: false, error: 'Email delivery is not configured.' };
+  try {
+    const r = await fetch('https://api.brevo.com/v3/smtp/email', {
+      method: 'POST', headers: { accept: 'application/json', 'api-key': BREVO_API_KEY, 'content-type': 'application/json' },
+      body: JSON.stringify({ sender: { name: BREVO_SENDER_NAME, email: BREVO_SENDER_EMAIL }, to: [{ email, name: name || undefined }], templateId: BREVO_BANK_OTP_TEMPLATE_ID, params: { name: name || 'there', code } })
+    });
+    return r.ok ? { ok: true } : { ok: false, error: 'Could not send the verification code. Please try again.' };
+  } catch (e) { return { ok: false, error: 'Could not send the verification code. Please try again.' }; }
+}
+const LOCKED = 'You have a payout queued for this Monday, so your bank details are locked until it\u2019s paid out. You can update them right after.';
+
+router.post('/api/publishing/bank/otp', requireUser, wrap(async (req, res) => {
+  const me = await loadAuthor(req, res); if (!me) return;
+  const a = me.data;
+  if ((a.pendingPayout || 0) > 0) return res.status(409).json({ error: LOCKED });
+  const last = a.bankOtp && a.bankOtp.requestedAt ? tsMs(a.bankOtp.requestedAt) : 0;
+  const wait = OTP_COOLDOWN - (Date.now() - last);
+  if (wait > 0) return res.status(429).json({ error: `Please wait ${Math.ceil(wait / 1000)}s before requesting another code.` });
+  const code = String(crypto.randomInt(100000, 999999));
+  const sent = await sendOtp(a.email || req.userEmail, a.penName, code);
+  if (!sent.ok) return res.status(502).json({ error: sent.error });
+  await me.ref.update({
+    bankOtp: { hash: crypto.createHash('sha256').update(code).digest('hex'), expiresAt: TS.fromMillis(Date.now() + OTP_TTL), requestedAt: TS.now(), attempts: 0 },
+    bankVerified: FV.delete()
+  });
+  res.json({ ok: true, sentTo: maskEmail(a.email || req.userEmail) });
+}, 'Could not send a verification code. Please try again.'));
+
+router.post('/api/publishing/bank/otp/verify', requireUser, wrap(async (req, res) => {
+  const me = await loadAuthor(req, res); if (!me) return;
+  const otp = String((req.body || {}).otp || '').trim();
+  if (!otp) return res.status(400).json({ error: 'Enter the verification code sent to your email.' });
+  const a = me.data;
+  if ((a.pendingPayout || 0) > 0) return res.status(409).json({ error: LOCKED });
+  const o = a.bankOtp;
+  if (!o || !o.hash) return res.status(400).json({ error: 'Request a verification code first.' });
+  if (Date.now() > tsMs(o.expiresAt)) return res.status(400).json({ error: 'That code has expired. Please request a new one.' });
+  if ((o.attempts || 0) >= 5) return res.status(429).json({ error: 'Too many incorrect attempts. Please request a new code.' });
+  if (crypto.createHash('sha256').update(otp).digest('hex') !== o.hash) {
+    await me.ref.update({ 'bankOtp.attempts': FV.increment(1) });
+    return res.status(400).json({ error: 'That code is incorrect. Please try again.' });
+  }
+  await me.ref.update({ bankVerified: { until: TS.fromMillis(Date.now() + VERIFIED_TTL) }, bankOtp: FV.delete() });
+  res.json({ ok: true });
+}, 'Could not verify that code. Please try again.'));
+
+router.put('/api/publishing/bank', requireUser, wrap(async (req, res) => {
+  const me = await loadAuthor(req, res); if (!me) return;
+  const { bankName, accountName, accountNumber } = req.body || {};
+  if (!String(bankName || '').trim() || !String(accountName || '').trim() || !String(accountNumber || '').trim()) return res.status(400).json({ error: 'Bank name, account name and account number are all required.' });
+  if ((me.data.pendingPayout || 0) > 0) return res.status(409).json({ error: LOCKED });
+  if (Date.now() > (me.data.bankVerified && me.data.bankVerified.until ? tsMs(me.data.bankVerified.until) : 0)) return res.status(401).json({ error: 'Please verify with the code sent to your email first.', needsVerification: true });
+  const bank = { bankName: String(bankName).trim().slice(0, 80), accountName: String(accountName).trim().slice(0, 120), accountNumber: String(accountNumber).trim().slice(0, 20) };
+  await me.ref.update({ bank, bankVerified: FV.delete() });
+  res.json({ ok: true, bank });
+}, 'Could not update your bank details. Please try again.'));
+
+module.exports = router;
