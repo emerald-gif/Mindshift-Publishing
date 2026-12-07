@@ -27,6 +27,11 @@ nav .w{display:flex;align-items:center;gap:22px;height:64px}
 .logo{display:flex;align-items:center;gap:10px;font-weight:800;letter-spacing:-.02em;white-space:nowrap}.logo img{width:32px;height:32px;border-radius:8px}
 nav .lk{display:flex;gap:20px;margin-left:12px;color:var(--mut);font-weight:600;font-size:.95rem}nav .lk a:hover{color:var(--ink)}
 nav .cta{margin-left:auto;display:flex;gap:10px;align-items:center}nav .btn{min-height:40px;padding:0 18px;font-size:.92rem}.si{font-weight:700;padding:0 8px}
+.acct{position:relative}
+.av{width:38px;height:38px;border-radius:50%;border:1.5px solid var(--line);background:var(--tint2);color:var(--blue);font-family:inherit;font-weight:800;font-size:.95rem;cursor:pointer;display:grid;place-items:center}
+.am{position:absolute;right:0;top:48px;min-width:220px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px;box-shadow:0 14px 34px rgba(14,26,43,.18);z-index:30}
+.am small{display:block;color:var(--mut);font-size:.82rem;margin-bottom:10px;word-break:break-all}
+.am button{width:100%;min-height:42px;border-radius:99px;border:1.5px solid var(--ink);background:transparent;color:var(--ink);font-family:inherit;font-weight:700;font-size:.92rem;cursor:pointer}
 
 /* hero */
 .hero{padding:56px 0 40px;background:linear-gradient(180deg,var(--bg),var(--surface));overflow-x:clip}
@@ -85,7 +90,7 @@ footer{background:var(--dk);color:#b9c6d8;padding:48px 0 28px;font-size:.93rem}f
 <nav><div class="w">
 <a class="logo" href="/"><img src="https://mindshiftbooks.shop/MINDSHIFT.jpg" alt="">MindShift Publishing</a>
 <div class="lk"><a href="#why">Why publish</a><a href="#how">How it works</a><a href="#faq">FAQ</a><a href="https://mindshiftbooks.shop/books">Bookstore</a></div>
-<div class="cta"><a class="si" id="navSignIn" href="/login">Sign in</a><a class="btn p" href="/apply">Start publishing</a></div>
+<div class="cta"><a class="si" id="navSignIn" href="/login">Sign in</a><div class="acct" id="acct" hidden><button class="av" id="avBtn" type="button" aria-label="Your account"></button><div class="am" id="acctMenu" hidden><small id="acctEmail"></small><button type="button" id="acctOut">Sign out</button></div></div><a class="btn p" href="/apply">Start publishing</a></div>
 </div></nav>
 
 <header class="hero"><div class="w"><div>
@@ -148,8 +153,13 @@ footer{background:var(--dk);color:#b9c6d8;padding:48px 0 28px;font-size:.93rem}f
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 <script src="/auth.js"></script>
 <script>
-(function(){var a=document.getElementById('navSignIn');if(!a||!window.MSBAuth)return;
-MSBAuth.onChange(function(u){if(u){a.textContent='Sign out';a.href='#';a.onclick=function(e){e.preventDefault();MSBAuth.signOut().then(function(){location.reload()})}}else{a.textContent='Sign in';a.href='/login';a.onclick=null}})})();
+(function(){var si=document.getElementById('navSignIn'),box=document.getElementById('acct');if(!window.MSBAuth||!box)return;
+var av=document.getElementById('avBtn'),m=document.getElementById('acctMenu'),em=document.getElementById('acctEmail');
+MSBAuth.onChange(function(u){if(u){var n=(u.displayName||u.email||'?').trim();av.textContent=n.charAt(0).toUpperCase();em.textContent=u.email||u.displayName||'';box.hidden=false;si.style.display='none'}else{box.hidden=true;m.hidden=true;si.style.display=''}});
+av.onclick=function(e){e.stopPropagation();m.hidden=!m.hidden};
+document.addEventListener('click',function(e){if(!box.contains(e.target))m.hidden=true});
+document.getElementById('acctOut').onclick=function(){MSBAuth.signOut().then(function(){location.reload()})};
+})();
 </script>
 </body>
 </html>
