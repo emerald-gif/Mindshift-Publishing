@@ -1,14 +1,24 @@
 # MindShift Publishing
 
-Standalone site for authors. Own repo, own Render service.
+Standalone site for authors. Own repo, own Render service, same Firebase accounts as MindShift Books.
 
-## Deploy (Render)
-- Build command: `npm install`
-- Start command: `npm start`
-- Environment: `SITE_LIVE=false` until launch (hides the site from Google), then `SITE_LIVE=true`
-- Custom domain: add it in Render, then add the CNAME at your DNS (e.g. `publish.mindshiftbooks.shop`)
+## Render environment
+| Key | Value |
+|---|---|
+| `SERVICE_ACCOUNT_JSON` | same Firebase service account as the main and affiliate services |
+| `USER_SESSION_SECRET` | **exactly the same value** as the main and affiliate services (otherwise cross-site sign-in silently fails) |
+| `FIRESTORE_DATABASE_ID` | only if the main site uses a non-default database |
+| `PUBLIC_URL` | `https://mindshiftbooks.shop` |
+| `SITE_LIVE` | `false` until launch (hides the site from Google), then `true` |
+
+Custom domain: add it in Render, then a CNAME at your DNS (e.g. `publish.mindshiftbooks.shop`). It must end in `.mindshiftbooks.shop` so the shared login cookie and the main site's returnTo check both work.
+
+## How sign-in works
+- No login form here. `/login` and `/signup` redirect to the main site, which sends people back to the page they came from.
+- On arrival `public/auth.js` asks `/api/session/status` (routes/session.js) for a one-time Firebase token, using the shared `.mindshiftbooks.shop` cookie, and signs the person in.
+- Server routes that need an account use `requireUser` (lib/shared.js) and read the Firebase ID token from the `Authorization: Bearer` header. `GET /api/me` is a working example.
 
 ## Pages
-- `/` landing page (`public/index.html`)
-- `/apply`, `/login` placeholders (`public/building.html`) until those pages are built
-- `/healthz` for Render's health check
+- `/` landing (`public/index.html`)
+- `/apply` placeholder (`public/building.html`) until the application form is built
+- `/healthz` for Render

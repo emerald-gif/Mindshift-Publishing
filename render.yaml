@@ -1,0 +1,21 @@
+services:
+  - type: web
+    name: mindshift-publishing
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: node server.js
+    healthCheckPath: /healthz
+    envVars:
+      - key: NODE_VERSION
+        value: 20
+      - key: SITE_LIVE
+        value: "false"
+      - key: SERVICE_ACCOUNT_JSON
+        sync: false
+      - key: USER_SESSION_SECRET
+        sync: false
+      - key: FIRESTORE_DATABASE_ID
+        sync: false
+      - key: PUBLIC_URL
+        value: https://mindshiftbooks.shop

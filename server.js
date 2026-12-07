@@ -5,10 +5,12 @@ const express = require('express');
 const helmet = require('helmet');
 const compression = require('compression');
 const path = require('path');
+const { requireUser } = require('./lib/shared');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
 const LIVE = process.env.SITE_LIVE === 'true';
+const MAIN_SITE_URL = (process.env.PUBLIC_URL || 'https://mindshiftbooks.shop').replace(/\/$/, '');
 const PUB = path.join(__dirname, 'public');
 
 app.set('trust proxy', 1);
@@ -25,10 +27,26 @@ app.use((req, res, next) => { if (!LIVE) res.set('X-Robots-Tag', 'noindex, nofol
 app.get('/robots.txt', (req, res) => res.type('text/plain').send(LIVE ? 'User-agent: *\nAllow: /\n' : 'User-agent: *\nDisallow: /\n'));
 app.get('/healthz', (req, res) => res.type('text/plain').send('ok'));
 
+// ── Accounts ───────────────────────────────────────────────────────────────
+// Same accounts as MindShift Books. Login and signup live on the main site; people come back here signed in
+// (see public/auth.js + routes/session.js for the cross-subdomain relay).
+app.use('/', require('./routes/session'));
+function toMainSite(mainPath) {
+  return (req, res) => {
+    let next = String(req.query.next || '/');
+    if (!/^\/(?!\/)/.test(next)) next = '/';                       // only paths on this site
+    const origin = req.protocol + '://' + req.get('host');
+    res.redirect(302, MAIN_SITE_URL + mainPath + '?returnTo=' + encodeURIComponent(origin + next));
+  };
+}
+app.get('/login', toMainSite('/login'));
+app.get('/signup', toMainSite('/signup'));
+app.get('/api/me', requireUser, (req, res) => res.json({ uid: req.uid, email: req.userEmail, name: req.userName }));
+
 const page = file => (req, res) => { res.set('Cache-Control', 'no-cache'); res.sendFile(path.join(PUB, file)); };
 app.get('/', page('index.html'));
 // Pages that don't exist yet. Replace each line with the real page as you build it.
-['/apply', '/login'].forEach(r => app.get(r, page('building.html')));
+app.get('/apply', page('building.html'));
 
 app.use(express.static(PUB, {
   index: false,
