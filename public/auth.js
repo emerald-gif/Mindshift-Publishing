@@ -9,7 +9,14 @@
     projectId: "mindshiftbooks-c4451",
     appId: "1:388697987853:web:f023df9412c22285012e44"
   };
-  if (!window.firebase) return;
+  // Add ?authdebug=1 to any page's address to see a small box with what sign-in is doing (for troubleshooting).
+  var DEBUG = /[?&]authdebug=1/.test(location.search), dbgEl, dbg = { sdk: !!window.firebase, status: '-', signin: '-', user: '-' };
+  function show() {
+    if (!DEBUG) return;
+    if (!dbgEl) { dbgEl = document.createElement('pre'); dbgEl.style.cssText = 'position:fixed;left:8px;right:8px;bottom:8px;z-index:99999;margin:0;padding:10px;background:#111;color:#9f9;font:12px/1.4 monospace;white-space:pre-wrap;border-radius:8px'; document.body.appendChild(dbgEl); }
+    dbgEl.textContent = 'sdk loaded: ' + dbg.sdk + '\nsession status: ' + dbg.status + '\ncustom sign-in: ' + dbg.signin + '\nuser: ' + dbg.user;
+  }
+  if (!window.firebase) { show(); return; }
   if (!firebase.apps.length) firebase.initializeApp(CFG);
   var auth = firebase.auth();
   var listeners = [], current, restoreTried = false, resolveReady;
@@ -21,12 +28,19 @@
     restoreTried = true;
     try {
       var res = await fetch('/api/session/status', { credentials: 'same-origin' });
+      dbg.status = 'HTTP ' + res.status; show();
       if (!res.ok) return false;
       var d = await res.json();
+      dbg.status += d.loggedIn ? ' loggedIn' : ' not logged in'; show();
       if (!d.loggedIn || !d.customToken) return false;
       await auth.signInWithCustomToken(d.customToken);
+      dbg.signin = 'ok'; show();
       return true;                             // onAuthStateChanged fires again with the real user
-    } catch (e) { return false; }
+    } catch (e) {
+      dbg.signin = 'FAILED ' + ((e && (e.code || e.message)) || e); show();
+      try { console.error('[publishing auth] restore failed', e); } catch (x) {}
+      return false;
+    }
   }
 
   // Refresh the shared cookie so the other sites keep seeing this sign-in.
@@ -39,6 +53,7 @@
   auth.onAuthStateChanged(async function (user) {
     if (!user && await tryRestore()) return;   // wait for the restored sign-in instead of reporting a false sign-out
     current = user || null;
+    dbg.user = current ? (current.email || current.uid) : 'none'; show();
     if (current) sync(current);
     resolveReady(current);
     listeners.forEach(function (fn) { try { fn(current); } catch (e) {} });
