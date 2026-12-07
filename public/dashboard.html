@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script>try{var d=window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches;document.documentElement.setAttribute('data-theme',d?'dark':'light')}catch(e){}</script>
+<title>Author dashboard · MindShift Publishing</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="https://mindshiftbooks.shop/MINDSHIFT.jpg">
+<style>
+:root{--ink:#0e1a2b;--mut:#5b6b80;--line:#e3e8ef;--bg:#f5f7fb;--blue:#1d5bff;--bd:#1546c9;--grn:#0a8f5b;--gbg:#e6f6ee;--red:#c62828;--rbg:#fdeaea;--amb:#9a6700;--abg:#fff4d6;--surface:#fff;--tint2:#eef2ff}
+html[data-theme="dark"]{color-scheme:dark;--ink:#e7e9ee;--mut:#9ba3b0;--line:#272d38;--bg:#0a0c10;--surface:#0f1217;--blue:#4a78ff;--bd:#3a64e0;--grn:#34d399;--gbg:rgba(16,185,129,.16);--red:#f87171;--rbg:rgba(248,113,113,.14);--amb:#fbbf24;--abg:rgba(251,191,36,.14);--tint2:#181c24}
+*{box-sizing:border-box;margin:0}
+body{font:15px/1.5 "Avenir Next","Segoe UI",system-ui,-apple-system,Roboto,sans-serif;color:var(--ink);background:var(--bg);-webkit-font-smoothing:antialiased;padding-bottom:env(safe-area-inset-bottom,0)}
+a{color:inherit;text-decoration:none}
+header{position:sticky;top:0;z-index:10;background:var(--surface);border-bottom:1px solid var(--line);padding-top:env(safe-area-inset-top,0)}
+.bar{max-width:760px;margin:0 auto;padding:0 16px;height:56px;display:flex;align-items:center;gap:10px}
+.logo{display:flex;align-items:center;gap:8px;font-weight:800;letter-spacing:-.02em}.logo img{width:28px;height:28px;border-radius:7px}
+.bar .out{margin-left:auto;font:inherit;font-weight:700;font-size:.85rem;color:var(--mut);background:none;border:0;cursor:pointer}
+nav.tabs{max-width:760px;margin:0 auto;display:flex;gap:6px;overflow-x:auto;padding:0 16px 10px;scrollbar-width:none}
+nav.tabs::-webkit-scrollbar{display:none}
+.tab{flex:none;padding:8px 15px;border-radius:99px;border:1px solid var(--line);background:var(--surface);font-weight:700;font-size:.85rem;color:var(--mut)}
+.tab.on{background:var(--ink);border-color:var(--ink);color:var(--surface)}
+main{max-width:760px;margin:0 auto;padding:18px 16px 60px}
+h1{font-size:1.35rem;letter-spacing:-.02em;margin-bottom:4px}.sub{color:var(--mut);font-size:.9rem;margin-bottom:16px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:12px}
+.card h3{font-size:1rem;margin-bottom:2px}.mut{color:var(--mut);font-size:.85rem}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.stat{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px}.stat small{display:block;color:var(--mut);font-size:.78rem}.stat b{font-size:1.25rem;letter-spacing:-.02em}
+label{display:block;font-weight:700;font-size:.82rem;margin:12px 0 5px}
+input,select,textarea{width:100%;font:inherit;color:var(--ink);background:var(--surface);border:1.5px solid var(--line);border-radius:12px;padding:11px 12px}
+textarea{min-height:96px;resize:vertical}input:focus,select:focus,textarea:focus{outline:2px solid var(--blue);border-color:transparent}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 20px;border-radius:99px;border:1.5px solid var(--blue);background:var(--blue);color:#fff;font:inherit;font-weight:700;cursor:pointer}
+.btn.g{background:transparent;color:var(--ink);border-color:var(--line)}.btn.sm{min-height:36px;padding:0 14px;font-size:.85rem}.btn.red{background:transparent;color:var(--red);border-color:var(--line)}
+.btn:disabled{opacity:.55;cursor:default}
+.msg{font-size:.85rem;margin-top:8px;min-height:1.2em}.msg.err{color:var(--red)}.msg.ok{color:var(--grn)}
+.pill{display:inline-block;font-size:.72rem;font-weight:800;padding:3px 10px;border-radius:99px;background:var(--tint2);color:var(--blue)}
+.pill.published,.pill.confirmed,.pill.completed,.pill.accepted{background:var(--gbg);color:var(--grn)}.pill.pending,.pill.processing,.pill.review{background:var(--abg);color:var(--amb)}
+.pill.failed,.pill.refunded,.pill.cancelled,.pill.declined,.pill.reversed,.pill.unpublished{background:var(--rbg);color:var(--red)}
+.row{display:flex;gap:10px;align-items:center;justify-content:space-between}.row>div{min-width:0}
+.cats{display:grid;grid-template-columns:1fr 1fr;gap:8px}.cat{border:1.5px solid var(--line);border-radius:12px;padding:10px;font-size:.82rem;font-weight:700;background:var(--surface);color:var(--ink);text-align:left;cursor:pointer;display:flex;gap:8px;align-items:center;font-family:inherit}
+.cat.on{border-color:var(--blue);background:var(--tint2)}
+.chips{display:flex;flex-wrap:wrap;gap:7px}.chip{padding:7px 12px;border-radius:99px;border:1.5px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;font-size:.8rem;font-weight:600;cursor:pointer}.chip.on{border-color:var(--blue);background:var(--tint2);color:var(--blue)}
+.sw{display:flex;align-items:center;gap:10px}.sw input{width:auto}
+.empty{text-align:center;color:var(--mut);padding:26px 10px;border:1px dashed var(--line);border-radius:16px}
+.note{background:var(--tint2);border-radius:12px;padding:12px;font-size:.85rem;color:var(--mut);margin-bottom:12px}
+.li{padding:12px 0;border-top:1px solid var(--line)}.li:first-child{border-top:0}
+@media(min-width:560px){.cats{grid-template-columns:1fr 1fr 1fr}}
+</style>
+</head>
+<body>
+<header><div class="bar"><a class="logo" href="/"><img src="https://mindshiftbooks.shop/MINDSHIFT.jpg" alt="">Publishing</a><button class="out" id="out" type="button">Sign out</button></div>
+<nav class="tabs" id="tabs" hidden>
+<a class="tab" href="#books" data-v="books">Books</a><a class="tab" href="#affiliate" data-v="affiliate">Affiliate</a><a class="tab" href="#earnings" data-v="earnings">Earnings</a><a class="tab" href="#payout" data-v="payout">Payout settings</a></nav></header>
+<main id="main"><div class="empty">Loading…</div></main>
+
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+<script src="/auth.js"></script>
+<script>
+(function () {
+  var main = document.getElementById('main'), tabs = document.getElementById('tabs');
+  var ME = null, TERMS = null, CATS = null, BOOKS = null;
+  var nf = new Intl.NumberFormat('en-NG');
+  var money = function (n) { return '₦' + nf.format(Math.round(Number(n) || 0)); };
+  var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+  var fdate = function (iso) { return iso ? new Date(iso).toLocaleDateString('en-NG', { day: 'numeric', month: 'short', year: 'numeric' }) : '—'; };
+  var $ = function (id) { return document.getElementById(id); };
+  var pill = function (s) { return '<span class="pill ' + esc(String(s).toLowerCase()) + '">' + esc(s) + '</span>'; };
+
+  async function api(path, opts) {
+    opts = opts || {};
+    var t = await MSBAuth.getIdToken();
+    var h = { Authorization: 'Bearer ' + t }; if (opts.body) h['Content-Type'] = 'application/json';
+    var r = await fetch(path, { method: opts.method || 'GET', headers: h, body: opts.body ? JSON.stringify(opts.body) : undefined });
+    var d = await r.json().catch(function () { return {}; });
+    if (!r.ok) { var e = new Error(d.error || 'Something went wrong. Please try again.'); e.status = r.status; e.data = d; throw e; }
+    return d;
+  }
+  function flash(el, text, ok) { el.textContent = text; el.className = 'msg ' + (ok ? 'ok' : 'err'); }
+  async function act(btn, msgEl, fn, okText) {
+    var label = btn.textContent; btn.disabled = true; btn.textContent = 'Please wait…'; flash(msgEl, '', true);
+    try { var r = await fn(); if (okText) flash(msgEl, okText, true); return r; }
+    catch (e) { flash(msgEl, e.message, false); }
+    finally { btn.disabled = false; btn.textContent = label; }
+  }
+
+  $('out').onclick = function () { MSBAuth.signOut().then(function () { location.href = '/'; }); };
+
+  MSBAuth.ready.then(function (user) {
+    if (!user) { MSBAuth.signIn(location.pathname); return; }
+    boot();
+  });
+
+  async function boot() {
+    try {
+      var d = await api('/api/publishing/me');
+      ME = d.author; TERMS = d.terms;
+      if (!ME) return renderJoin();
+      tabs.hidden = false; window.addEventListener('hashchange', route); route();
+    } catch (e) { main.innerHTML = '<div class="empty">' + esc(e.message) + '</div>'; }
+  }
+
+  // ── First visit: become an author ──
+  function renderJoin() {
+    tabs.hidden = true;
+    main.innerHTML = '<h1>Become an author</h1><p class="sub">Tell us how your name should appear on your books.</p><div class="card">' +
+      '<label for="pn">Author / pen name</label><input id="pn" maxlength="60" autocomplete="name">' +
+      '<label for="ph">Phone number</label><input id="ph" type="tel" autocomplete="tel" placeholder="+234…">' +
+      '<div class="msg" id="jm"></div><button class="btn" id="jb" type="button" style="margin-top:6px">Continue</button></div>' +
+      '<p class="mut">You keep ' + TERMS.royaltyPercent + '% of every sale. Free to join.</p>';
+    $('jb').onclick = function () {
+      act($('jb'), $('jm'), async function () {
+        await api('/api/publishing/join', { method: 'POST', body: { penName: $('pn').value, phone: $('ph').value } });
+        await boot();
+      });
+    };
+  }
+
+  async function refreshMe() { var d = await api('/api/publishing/me'); ME = d.author; TERMS = d.terms; }
+  async function loadBooks() { BOOKS = (await api('/api/publishing/books')).books; return BOOKS; }
+  async function loadCats() { if (!CATS) CATS = (await api('/api/publishing/categories')).categories; return CATS; }
+
+  function route() {
+    var v = (location.hash || '#books').slice(1).split('/')[0];
+    if (['books', 'affiliate', 'earnings', 'payout'].indexOf(v) < 0) v = 'books';
+    [].forEach.call(tabs.querySelectorAll('.tab'), function (a) { a.classList.toggle('on', a.dataset.v === v); });
+    main.innerHTML = '<div class="empty">Loading…</div>';
+    ({ books: viewBooks, affiliate: viewAffiliate, earnings: viewEarnings, payout: viewPayout })[v]().catch(function (e) { main.innerHTML = '<div class="empty">' + esc(e.message) + '</div>'; });
+  }
+
+  // ── Books (categories = the general MindShift Books categories) ──
+  async function viewBooks() {
+    await Promise.all([loadBooks(), loadCats()]);
+    main.innerHTML = '<div class="row"><div><h1>Your books</h1><p class="sub">Drafts are private until MindShift publishes them.</p></div><button class="btn sm" id="nb" type="button">New book</button></div><div id="bl"></div>';
+    $('bl').innerHTML = BOOKS.length ? BOOKS.map(function (b) {
+      return '<div class="card"><div class="row"><div><h3>' + esc(b.title) + '</h3><div class="mut">' + esc(b.categoryLabel) + ' · ' + money(b.priceNGN) + ' · ' + b.sales + ' sold</div></div>' + pill(b.status === 'review' ? 'In review' : b.status.charAt(0).toUpperCase() + b.status.slice(1)) + '</div>' +
+        '<button class="btn g sm" data-edit="' + esc(b.id) + '" type="button" style="margin-top:10px">Edit details</button></div>';
+    }).join('') : '<div class="empty">No books yet. Add your first one.</div>';
+    $('nb').onclick = function () { bookForm(null); };
+    [].forEach.call(main.querySelectorAll('[data-edit]'), function (b) { b.onclick = function () { bookForm(BOOKS.find(function (x) { return x.id === b.dataset.edit; })); }; });
+  }
+
+  function bookForm(b) {
+    var st = { cat: b ? b.categoryCode : '', subs: b ? b.subcategories.slice() : [] };
+    main.innerHTML = '<a class="mut" href="#books">← Your books</a><h1 style="margin-top:8px">' + (b ? 'Edit book' : 'New book') + '</h1><div class="card">' +
+      '<label for="t">Title</label><input id="t" maxlength="140" value="' + esc(b && b.title) + '">' +
+      '<label for="s">Subtitle (optional)</label><input id="s" maxlength="200" value="' + esc(b && b.subtitle) + '">' +
+      '<label for="d">Description</label><textarea id="d" maxlength="4000">' + esc(b && b.description) + '</textarea>' +
+      '<label>Category</label><div class="cats" id="cats"></div><div id="subw"></div>' +
+      '<label for="p">Price (₦)</label><input id="p" type="number" inputmode="numeric" min="500" value="' + esc(b && b.priceNGN) + '">' +
+      '<div class="mut" id="keep" style="margin-top:6px"></div>' +
+      '<label for="c">Cover image link (https)</label><input id="c" type="url" placeholder="https://…" value="' + esc(b && b.coverUrl) + '">' +
+      '<div class="msg" id="fm"></div><button class="btn" id="fb" type="button" style="margin-top:6px">Save book</button></div>';
+    function paint() {
+      $('cats').innerHTML = CATS.map(function (c) { return '<button type="button" class="cat ' + (c.code === st.cat ? 'on' : '') + '" data-c="' + c.code + '"><span>' + c.emoji + '</span>' + esc(c.label) + '</button>'; }).join('');
+      var cat = CATS.find(function (c) { return c.code === st.cat; });
+      $('subw').innerHTML = cat ? '<label>Topics (up to 3)</label><div class="chips">' + cat.sub.map(function (s) { return '<button type="button" class="chip ' + (st.subs.indexOf(s) >= 0 ? 'on' : '') + '" data-s="' + esc(s) + '">' + esc(s) + '</button>'; }).join('') + '</div>' : '';
+      [].forEach.call($('cats').querySelectorAll('.cat'), function (x) { x.onclick = function () { if (st.cat !== x.dataset.c) { st.cat = x.dataset.c; st.subs = []; } paint(); }; });
+      [].forEach.call($('subw').querySelectorAll('.chip'), function (x) { x.onclick = function () { var i = st.subs.indexOf(x.dataset.s); if (i >= 0) st.subs.splice(i, 1); else if (st.subs.length < 3) st.subs.push(x.dataset.s); paint(); }; });
+    }
+    function keep() { var p = Number($('p').value); $('keep').textContent = p >= 500 ? 'You earn about ' + money(p * TERMS.royaltyPercent / 100) + ' per sale (' + TERMS.royaltyPercent + '%).' : ''; }
+    paint(); keep(); $('p').oninput = keep;
+    $('fb').onclick = function () {
+      act($('fb'), $('fm'), async function () {
+        var body = { title: $('t').value, subtitle: $('s').value, description: $('d').value, categoryCode: st.cat, subcategories: st.subs, priceNGN: $('p').value, coverUrl: $('c').value };
+        await api(b ? '/api/publishing/books/' + encodeURIComponent(b.id) : '/api/publishing/books', { method: b ? 'PUT' : 'POST', body: body });
+        location.hash = '#books'; route();
+      });
+    };
+  }
+
+  // ── Affiliate: two ways ──
+  async function viewAffiliate() {
+    var r = await Promise.all([loadBooks(), api('/api/publishing/affiliate/invites')]);
+    var invites = r[1].invites, max = TERMS.royaltyPercent;
+    var html = '<h1>Affiliate</h1><p class="sub">Let other people sell your book and pay them a commission. It comes out of your ' + max + '% share, so you only pay when a sale happens.</p>';
+    html += '<div class="note"><b>Two ways.</b> Open a book to every affiliate, or invite one person on their own terms. Neither works until the book is published.</div>';
+    html += '<h3 style="margin:6px 0 8px">1 · Open to all affiliates</h3>';
+    html += BOOKS.length ? BOOKS.map(function (b) {
+      return '<div class="card" data-b="' + esc(b.id) + '"><div class="row"><div><h3>' + esc(b.title) + '</h3><div class="mut">' + money(b.priceNGN) + ' · ' + pill(b.status) + '</div></div>' +
+        '<label class="sw" style="margin:0"><input type="checkbox" data-on ' + (b.affiliateEnabled ? 'checked' : '') + '> On</label></div>' +
+        '<div data-cfg ' + (b.affiliateEnabled ? '' : 'hidden') + '><label>Commission you give (1–' + max + '%)</label><input type="number" min="1" max="' + max + '" step="0.5" data-pct value="' + esc(b.affiliatePercent) + '">' +
+        '<div class="mut" data-keep style="margin-top:5px"></div></div>' +
+        '<div class="msg" data-m></div><button class="btn sm" type="button" data-save style="margin-top:4px">Save</button></div>';
+    }).join('') : '<div class="empty">Add a book first.</div>';
+    html += '<h3 style="margin:22px 0 8px">2 · Invite one affiliate</h3><div class="card">' +
+      '<label for="ib">Book</label><select id="ib">' + BOOKS.map(function (b) { return '<option value="' + esc(b.id) + '">' + esc(b.title) + '</option>'; }).join('') + '</select>' +
+      '<label for="ie">Affiliate\u2019s email address</label><input id="ie" type="email" autocapitalize="off" placeholder="name@example.com">' +
+      '<label for="ip">Commission (1–' + max + '%)</label><input id="ip" type="number" min="1" max="' + max + '" step="0.5">' +
+      '<div class="mut" style="margin-top:8px">We don\u2019t email them. The invitation appears on the <b>Products</b> page of their affiliate dashboard (affiliate.mindshiftbooks.shop) when they\u2019re signed in with this email, and they accept it there.</div>' +
+      '<div class="msg" id="im"></div><button class="btn" id="ibtn" type="button" style="margin-top:6px"' + (BOOKS.length ? '' : ' disabled') + '>Send invitation</button></div>';
+    html += '<div id="il"></div>';
+    main.innerHTML = html;
+    [].forEach.call(main.querySelectorAll('[data-b]'), function (card) {
+      var b = BOOKS.find(function (x) { return x.id === card.dataset.b; });
+      var on = card.querySelector('[data-on]'), cfg = card.querySelector('[data-cfg]'), pct = card.querySelector('[data-pct]'), keep = card.querySelector('[data-keep]');
+      function k() { var p = Number(pct.value); keep.textContent = p >= 1 ? 'Per sale: affiliate ≈ ' + money(b.priceNGN * p / 100) + ' · you keep ≈ ' + money(b.priceNGN * (max - p) / 100) : ''; }
+      on.onchange = function () { cfg.hidden = !on.checked; }; pct.oninput = k; k();
+      card.querySelector('[data-save]').onclick = function (e) {
+        act(e.currentTarget, card.querySelector('[data-m]'), async function () {
+          await api('/api/publishing/books/' + encodeURIComponent(b.id) + '/affiliate', { method: 'PUT', body: { enabled: on.checked, commissionPercent: pct.value } });
+          b.affiliateEnabled = on.checked;
+        }, 'Saved.');
+      };
+    });
+    function paintInvites() {
+      $('il').innerHTML = invites.length ? '<h3 style="margin:22px 0 8px">Invitations</h3><div class="card">' + invites.map(function (i) {
+        return '<div class="li"><div class="row"><div><b>' + esc(i.email) + '</b><div class="mut">' + esc(i.bookTitle) + ' · ' + i.commissionPercent + '% · ' + fdate(i.createdAt) + '</div></div>' + pill(i.status[0].toUpperCase() + i.status.slice(1)) + '</div>' +
+          (i.status === 'pending' || i.status === 'accepted' ? '<button class="btn red sm" data-rv="' + esc(i.id) + '" type="button" style="margin-top:8px">Revoke</button>' : '') + '</div>';
+      }).join('') + '</div>' : '';
+      [].forEach.call($('il').querySelectorAll('[data-rv]'), function (x) {
+        x.onclick = async function () { x.disabled = true; try { await api('/api/publishing/affiliate/invites/' + encodeURIComponent(x.dataset.rv) + '/revoke', { method: 'POST' }); invites = invites.filter(function (i) { return i.id !== x.dataset.rv; }); paintInvites(); } catch (e) { x.disabled = false; alert(e.message); } };
+      });
+    }
+    paintInvites();
+    $('ibtn').onclick = function () {
+      act($('ibtn'), $('im'), async function () {
+        await api('/api/publishing/affiliate/invites', { method: 'POST', body: { bookId: $('ib').value, email: $('ie').value, commissionPercent: $('ip').value } });
+        invites = (await api('/api/publishing/affiliate/invites')).invites; $('ie').value = ''; paintInvites();
+      }, 'Invitation created. It will show on their Products page.');
+    };
+  }
+
+  // ── Earnings (KDP-style royalty report) ──
+  async function viewEarnings() {
+    var r = await Promise.all([refreshMe(), api('/api/publishing/earnings')]); var e = r[1];
+    main.innerHTML = '<h1>Earnings</h1><p class="sub">Royalties start as Pending, then become available after ' + (TERMS.holdDays != null ? TERMS.holdDays : 7) + ' days.</p>' +
+      '<div class="grid"><div class="stat"><small>Available balance</small><b>' + money(ME.availableBalance) + '</b></div><div class="stat"><small>Pending royalties</small><b>' + money(ME.pendingRoyalty) + '</b></div>' +
+      '<div class="stat"><small>Total earned</small><b>' + money(ME.totalEarned) + '</b></div><div class="stat"><small>Paid out</small><b>' + money(ME.totalPaidOut) + '</b></div></div>' +
+      '<div class="note">' + (!ME.bank || !ME.bank.accountNumber ? 'Add your bank details in <a href="#payout"><b>Payout settings</b></a> to get paid. ' : '') +
+      (ME.remainingToMinimum > 0 ? money(ME.remainingToMinimum) + ' more to reach the ' + money(ME.minPayout) + ' minimum. ' : 'Your balance is queued for payout every Monday. ') + 'Next payout date: ' + fdate(ME.nextPayoutDate) + '.</div>' +
+      '<h3 style="margin:6px 0 8px">Royalties</h3><div class="card">' + (e.royalties.length ? e.royalties.map(function (x) {
+        return '<div class="li"><div class="row"><div><b>' + esc(x.book) + '</b><div class="mut">' + fdate(x.date) + ' · sale ' + money(x.saleAmount) + (x.affiliateCommission ? ' · affiliate −' + money(x.affiliateCommission) : '') + (x.availableOn ? ' · available ' + fdate(x.availableOn) : '') + '</div></div><div style="text-align:right"><b>' + money(x.royalty) + '</b><div>' + pill(x.status) + '</div></div></div></div>';
+      }).join('') : '<div class="mut" style="text-align:center;padding:14px">No sales yet.</div>') + '</div>' +
+      '<h3 style="margin:18px 0 8px">Payouts</h3><div class="card">' + (e.payouts.length ? e.payouts.map(function (x) {
+        return '<div class="li"><div class="row"><div><b>' + esc(x.reference) + '</b><div class="mut">' + fdate(x.createdAt) + (x.paidAt ? ' · paid ' + fdate(x.paidAt) : '') + '</div></div><div style="text-align:right"><b>' + money(x.amount) + '</b><div>' + pill(x.status) + '</div></div></div></div>';
+      }).join('') : '<div class="mut" style="text-align:center;padding:14px">No payouts yet.</div>') + '</div>';
+  }
+
+  // ── Payout settings (bank, email-code protected) ──
+  async function viewPayout() {
+    await refreshMe();
+    var b = ME.bank, locked = ME.queuedPayout > 0;
+    main.innerHTML = '<h1>Payout settings</h1><p class="sub">Royalties are paid by bank transfer every Monday once your balance reaches ' + money(ME.minPayout) + '.</p>' +
+      '<div class="card"><h3>Bank account</h3><div class="mut" id="cur">' + (b && b.accountNumber ? esc(b.bankName) + ' · ' + esc(b.accountName) + ' · ••••' + esc(String(b.accountNumber).slice(-4)) : 'Not added yet') + '</div>' +
+      (locked ? '<div class="note" style="margin-top:10px">A payout is queued, so bank details are locked until it\u2019s paid.</div>' : '<button class="btn" id="chg" type="button" style="margin-top:12px">' + (b ? 'Change bank details' : 'Add bank details') + '</button>') +
+      '<div id="flow"></div></div>';
+    if (locked) return;
+    $('chg').onclick = function () {
+      $('chg').hidden = true;
+      $('flow').innerHTML = '<div class="msg" id="om"></div><button class="btn" id="sendc" type="button">Send me a verification code</button>';
+      $('sendc').onclick = async function () {
+        var r = await act($('sendc'), $('om'), function () { return api('/api/publishing/bank/otp', { method: 'POST' }); });
+        if (!r) return;
+        $('flow').innerHTML = '<div class="mut">Enter the 6-digit code we sent to ' + esc(r.sentTo) + '.</div><label for="otp">Code</label><input id="otp" inputmode="numeric" maxlength="6" autocomplete="one-time-code"><div class="msg" id="om"></div><button class="btn" id="vb" type="button">Verify</button>';
+        $('vb').onclick = async function () {
+          var v = await act($('vb'), $('om'), function () { return api('/api/publishing/bank/otp/verify', { method: 'POST', body: { otp: $('otp').value } }); });
+          if (!v) return;
+          $('flow').innerHTML = '<label for="bn">Bank name</label><input id="bn" maxlength="80"><label for="an">Account name</label><input id="an" maxlength="120"><label for="ac">Account number</label><input id="ac" inputmode="numeric" maxlength="20"><div class="msg" id="sm"></div><button class="btn" id="sv" type="button" style="margin-top:6px">Save bank details</button>';
+          $('sv').onclick = async function () {
+            var s = await act($('sv'), $('sm'), function () { return api('/api/publishing/bank', { method: 'PUT', body: { bankName: $('bn').value, accountName: $('an').value, accountNumber: $('ac').value } }); });
+            if (s) viewPayout();
+          };
+        };
+      };
+    };
+  }
+})();
+</script>
+</body>
+</html>
