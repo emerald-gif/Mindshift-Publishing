@@ -85,7 +85,7 @@ footer{background:var(--dk);color:#b9c6d8;padding:48px 0 28px;font-size:.93rem}f
 <nav><div class="w">
 <a class="logo" href="/"><img src="https://mindshiftbooks.shop/MINDSHIFT.jpg" alt="">MindShift Publishing</a>
 <div class="lk"><a href="#why">Why publish</a><a href="#how">How it works</a><a href="#faq">FAQ</a><a href="https://mindshiftbooks.shop/books">Bookstore</a></div>
-<div class="cta"><a class="si" href="/login">Sign in</a><a class="btn p" href="/apply">Start publishing</a></div>
+<div class="cta"><a class="si" id="navSignIn" href="/login">Sign in</a><a class="btn p" href="/apply">Start publishing</a></div>
 </div></nav>
 
 <header class="hero"><div class="w"><div>
@@ -144,5 +144,12 @@ footer{background:var(--dk);color:#b9c6d8;padding:48px 0 28px;font-size:.93rem}f
 <div><h4>Quick links</h4><a href="https://mindshiftbooks.shop">MindShift Books</a><a href="https://mindshiftbooks.shop/books">Bookstore</a><a href="https://mindshiftbooks.shop/free-ebooks">Free eBooks</a><a href="https://affiliate.mindshiftbooks.shop">Become an affiliate</a></div>
 <div><h4>Help</h4><a href="https://mindshiftbooks.shop/support">Support</a><a href="https://mindshiftbooks.shop/legal">Terms &amp; Privacy</a><a href="mailto:contact@mindshiftbooks.shop">contact@mindshiftbooks.shop</a></div>
 <div class="copy"><span>&copy; 2026 MindShift Publishing. All rights reserved.</span><span>Secure checkout powered by Paystack</span></div></div></footer>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+<script src="/auth.js"></script>
+<script>
+(function(){var a=document.getElementById('navSignIn');if(!a||!window.MSBAuth)return;
+MSBAuth.onChange(function(u){if(u){a.textContent='Sign out';a.href='#';a.onclick=function(e){e.preventDefault();MSBAuth.signOut().then(function(){location.reload()})}}else{a.textContent='Sign in';a.href='/login';a.onclick=null}})})();
+</script>
 </body>
 </html>
