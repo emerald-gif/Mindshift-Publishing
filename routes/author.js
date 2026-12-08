@@ -6,6 +6,8 @@ const express = require('express');
 const crypto = require('crypto');
 const { admin, db, requireUser, BREVO_API_KEY, BREVO_SENDER_NAME, BREVO_SENDER_EMAIL, MIN_PAYOUT, nextMondayISO } = require('../lib/shared');
 const { CATEGORIES, BY_CODE } = require('../lib/categories');
+const cloud = require('../lib/cloudinary');
+const MAX_PDF_MB = Number(process.env.MAX_PDF_MB || 10);   // Cloudinary's raw-file limit on the free plan
 
 const router = express.Router();
 const TS = admin.firestore.Timestamp;
@@ -96,6 +98,7 @@ function cleanBook(body, a) {
 const bookDto = (id, b) => ({
   id, title: b.title, subtitle: b.subtitle || '', description: b.description || '', categoryCode: b.categoryCode, categoryLabel: b.categoryLabel,
   subcategories: b.subcategories || [], priceNGN: b.priceNGN, coverUrl: b.coverUrl || null, status: b.status || 'draft', sales: b.sales || 0,
+  hasManuscript: !!(b.manuscript && b.manuscript.publicId), manuscriptKB: b.manuscript && b.manuscript.bytes ? Math.round(b.manuscript.bytes / 1024) : null, manuscriptName: b.manuscript ? b.manuscript.name || null : null,
   affiliateEnabled: b.affiliateEnabled === true, affiliatePercent: b.affiliateRate ? Math.round(b.affiliateRate * 1000) / 10 : null
 });
 
@@ -123,6 +126,65 @@ router.put('/api/publishing/books/:id', requireUser, wrap(async (req, res) => {
   await ref.update({ ...c.value, updatedAt: TS.now() });
   res.json({ ok: true });
 }, 'Could not save your book.'));
+
+// ── Files: PDF + cover go straight to Cloudinary (signed upload) ──────────────────────────────
+// Manuscript = PRIVATE raw file (type 'authenticated'): nobody can open it by URL; the store streams it only to buyers.
+// Cover = ordinary public image. public_id is signed, so an author can only upload to their own book's names.
+async function ownBook(req, res) {
+  const me = await loadAuthor(req, res); if (!me) return null;
+  const ref = db.collection('authorBooks').doc(String(req.params.id));
+  const snap = await ref.get();
+  if (!snap.exists || snap.data().authorUid !== req.uid) { res.status(404).json({ error: 'Book not found.' }); return null; }
+  return { ref, data: snap.data() };
+}
+router.post('/api/publishing/books/:id/upload-signature', requireUser, wrap(async (req, res) => {
+  const bk = await ownBook(req, res); if (!bk) return;
+  if (!cloud.configured()) return res.status(500).json({ error: 'File uploads are not set up yet. Please try again later.' });
+  const kind = String((req.body || {}).kind || '');
+  const rand = crypto.randomBytes(4).toString('hex');
+  const timestamp = Math.round(Date.now() / 1000);
+  if (kind === 'manuscript') {
+    const publicId = `mindshift-manuscripts/${bk.ref.id}_${rand}.pdf`;     // raw files keep their extension in the id
+    const params = { public_id: publicId, timestamp, type: 'authenticated' };
+    return res.json({ cloudName: cloud.CLOUD, apiKey: cloud.API_KEY, resourceType: 'raw', publicId, timestamp, type: 'authenticated', signature: cloud.sign(params), maxMB: MAX_PDF_MB });
+  }
+  if (kind === 'cover') {
+    const publicId = `mindshift-covers/${bk.ref.id}_${rand}`;
+    const params = { public_id: publicId, timestamp };
+    return res.json({ cloudName: cloud.CLOUD, apiKey: cloud.API_KEY, resourceType: 'image', publicId, timestamp, signature: cloud.sign(params), maxMB: 5 });
+  }
+  res.status(400).json({ error: 'Unknown upload type.' });
+}, 'Could not prepare the upload.'));
+
+router.put('/api/publishing/books/:id/manuscript', requireUser, wrap(async (req, res) => {
+  const bk = await ownBook(req, res); if (!bk) return;
+  const publicId = String((req.body || {}).publicId || '');
+  if (!new RegExp('^mindshift-manuscripts/' + bk.ref.id + '_[a-f0-9]{8}\\.pdf$').test(publicId)) return res.status(400).json({ error: 'That upload is not valid for this book.' });
+  const bytes = Math.max(0, Math.round(Number((req.body || {}).bytes) || 0));
+  const name = String((req.body || {}).name || '').slice(0, 120);
+  await bk.ref.update({ manuscript: { publicId, bytes, name, uploadedAt: TS.now() }, updatedAt: TS.now() });
+  res.json({ ok: true });
+}, 'Could not save your PDF.'));
+
+router.put('/api/publishing/books/:id/cover', requireUser, wrap(async (req, res) => {
+  const bk = await ownBook(req, res); if (!bk) return;
+  const url = String((req.body || {}).url || '');
+  const prefix = `https://res.cloudinary.com/${cloud.CLOUD}/image/upload/`;
+  if (!url.startsWith(prefix) || !url.includes(`/mindshift-covers/${bk.ref.id}_`) || url.length > 400) return res.status(400).json({ error: 'That upload is not valid for this book.' });
+  await bk.ref.update({ coverUrl: url, updatedAt: TS.now() });
+  res.json({ ok: true, url });
+}, 'Could not save your cover.'));
+
+// Author sends a finished book to MindShift for review. Needs a PDF and a cover.
+router.post('/api/publishing/books/:id/submit', requireUser, wrap(async (req, res) => {
+  const bk = await ownBook(req, res); if (!bk) return;
+  const b = bk.data;
+  if (!['draft', 'unpublished'].includes(b.status || 'draft')) return res.status(400).json({ error: b.status === 'review' ? 'This book is already in review.' : 'This book is already published.' });
+  if (!(b.manuscript && b.manuscript.publicId)) return res.status(400).json({ error: 'Upload your book PDF first.' });
+  if (!b.coverUrl) return res.status(400).json({ error: 'Add a cover image first.' });
+  await bk.ref.update({ status: 'review', submittedAt: TS.now(), updatedAt: TS.now() });
+  res.json({ ok: true });
+}, 'Could not submit your book.'));
 
 // ── Affiliate, way 1: open a book to every affiliate and set the commission YOU give ──────────
 // There is no default percentage. The commission is paid out of your royalty, so it can't exceed it.
