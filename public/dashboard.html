@@ -1,272 +1,1548 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<script>try{var d=window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches;document.documentElement.setAttribute('data-theme',d?'dark':'light')}catch(e){}</script>
-<title>Author dashboard · MindShift Publishing</title>
-<meta name="robots" content="noindex">
-<link rel="icon" href="https://mindshiftbooks.shop/MINDSHIFT.jpg">
+<script>(function(){try{var c=localStorage.getItem('msb_theme'),d=c==='dark'||(c!=='light'&&window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches),r=document.documentElement;r.setAttribute('data-theme',d?'dark':'light');r.style.colorScheme=d?'dark':'light'}catch(e){}})()</script>
+<script src="/theme.js" defer></script>
+<link rel="icon" href="/MINDSHIFT.jpg">
+
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1, viewport-fit=cover" />
+  <title>Author Dashboard | MindShift Publishing</title>
+  <meta name="robots" content="noindex, follow" />
+  <link rel="shortcut icon" href="/MINDSHIFT.jpg" type="image/jpg">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <style>
+:root{ --primary:#0f172a; --accent:#06b6d4; --indigo:#4f46e5; }
+*{box-sizing:border-box;margin:0;padding:0;font-family:'Inter',sans-serif}
+body{background:var(--c-bg,#fff);color:var(--primary);}
+svg.ico{width:19px;height:19px;flex-shrink:0;}
+svg.ico-sm{width:14px;height:14px;flex-shrink:0;}
+
+header{
+  position:sticky;top:0;background:var(--c-bg,white);z-index:100;
+  display:flex;align-items:center;justify-content:space-between;
+  padding:14px 20px;border-bottom:1px solid var(--c-line,#f1f5f9);
+}
+header .left{display:flex;align-items:center;gap:12px;}
+.menu-btn{
+  width:36px;height:36px;border-radius:10px;border:1.5px solid var(--c-line,#e2e8f0);background:var(--c-bg,#fff);
+  display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0;color:var(--primary);
+}
+.menu-btn svg{width:18px;height:18px;}
+header .brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--primary);font-weight:800;font-size:1rem;}
+header .brand img{width:30px;height:30px;border-radius:7px;}
+header a.back{font-size:0.82rem;font-weight:700;color:var(--c-sub2,#64748b);text-decoration:none;}
+
+.hdr-actions{display:flex;align-items:center;gap:8px;}
+a.browse{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 14px 0 16px;border-radius:999px;
+  background:var(--c-bg2,#f1f5f9);border:1px solid var(--c-line,#e2e8f0);color:var(--primary);
+  font-weight:700;font-size:0.82rem;text-decoration:none;white-space:nowrap;transition:background .15s,transform .15s;}
+a.browse:active{transform:scale(.97);}
+a.browse svg{width:14px;height:14px;transition:transform .2s ease;}
+a.browse:hover svg{transform:translateX(2px);}
+.settings{position:relative;}
+.gear{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer;
+  background:var(--c-bg2,#f1f5f9);border:1px solid var(--c-line,#e2e8f0);color:var(--primary);transition:transform .15s;}
+.gear:active{transform:scale(.95);}
+.gear svg{width:18px;height:18px;}
+.gear[aria-expanded="true"]{background:var(--c-ink-bg,#0f172a);color:#fff;border-color:transparent;}
+.menu{position:absolute;right:0;top:calc(100% + 10px);min-width:196px;padding:8px;z-index:200;
+  background:var(--c-bg,#fff);border:1px solid var(--c-line,#e2e8f0);border-radius:18px;box-shadow:0 18px 44px rgba(15,23,42,.18);
+  transform-origin:top right;animation:menuIn .16s ease-out;}
+.menu[hidden]{display:none;}
+@keyframes menuIn{from{opacity:0;transform:translateY(-6px) scale(.97);}to{opacity:1;transform:none;}}
+.menu-label{padding:8px 12px 6px;font-size:0.7rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--c-mute,#94a3b8);}
+.menu button{display:flex;align-items:center;gap:12px;width:100%;padding:11px 12px;border:0;background:none;border-radius:12px;
+  font-size:0.92rem;font-weight:600;color:var(--primary);cursor:pointer;text-align:left;}
+.menu button:active{background:var(--c-bg2,#f1f5f9);}
+.menu button svg{width:18px;height:18px;flex-shrink:0;color:var(--c-sub2,#64748b);}
+.menu button.on{background:rgba(79,70,229,.10);font-weight:800;}
+.menu button.on svg{color:var(--indigo);}
+.menu .tick{margin-left:auto;width:6px;height:11px;border:solid var(--indigo);border-width:0 2px 2px 0;transform:rotate(45deg) translate(-1px,-2px);opacity:0;}
+.menu button.on .tick{opacity:1;}
+@media (max-width:400px){
+  header{padding:12px 14px;}
+  header .brand{font-size:0.92rem;gap:8px;}
+  a.browse{padding:0 12px 0 14px;}
+}
+@media (max-width:360px){ a.browse .long{display:none;} }
+
+.wrap{max-width:460px;margin:0 auto;}
+
+/* ── SIDEBAR ── */
+.sidebar-overlay{
+  position:fixed;inset:0;background:rgba(15,23,42,0.45);z-index:199;
+  opacity:0;pointer-events:none;transition:opacity 0.2s;
+}
+.sidebar-overlay.open{opacity:1;pointer-events:auto;}
+.sidebar{
+  position:fixed;top:0;left:0;bottom:0;width:270px;background:var(--c-bg,#fff);z-index:200;
+  transform:translateX(-100%);transition:transform 0.25s ease;
+  display:flex;flex-direction:column;box-shadow:2px 0 24px rgba(0,0,0,0.08);
+}
+.sidebar.open{transform:translateX(0);}
+.sidebar-head{padding:20px 20px 16px;border-bottom:1px solid var(--c-line,#f1f5f9);display:flex;align-items:center;gap:10px;}
+.sidebar-head img{width:28px;height:28px;border-radius:7px;}
+.sidebar-head .name{font-weight:800;font-size:0.94rem;}
+.sidebar-nav{padding:14px 12px;flex:1;}
+.nav-item{
+  display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:12px;
+  color:var(--c-sub,#475569);font-weight:700;font-size:0.9rem;cursor:pointer;margin-bottom:4px;
+  border:none;background:none;width:100%;text-align:left;text-decoration:none;
+}
+.nav-item svg{width:19px;height:19px;flex-shrink:0;}
+.nav-item.active{background:var(--c-tonal,#eef2ff);color:var(--indigo);}
+.sidebar-foot{padding:14px 12px 20px;border-top:1px solid var(--c-line,#f1f5f9);}
+.sidebar-foot a{
+  display:flex;align-items:center;justify-content:center;gap:8px;padding:12px 14px;border-radius:999px;
+  background:var(--c-bg2,#f1f5f9);border:1px solid var(--c-line,#e2e8f0);
+  color:var(--primary);font-weight:700;font-size:0.88rem;text-decoration:none;transition:transform .15s ease;
+}
+.sidebar-foot a:active{transform:scale(.98);}
+.sidebar-foot a svg{width:16px;height:16px;transition:transform .2s ease;}
+.sidebar-foot a:hover svg{transform:translateX(-2px);}
+.sidebar-foot .sb-logout{width:100%;margin-top:10px;display:flex;align-items:center;justify-content:center;gap:8px;padding:12px 14px;border-radius:999px;background:transparent;border:1px solid var(--c-line,#e2e8f0);color:#dc2626;font:inherit;font-weight:700;font-size:0.88rem;cursor:pointer;transition:transform .15s ease,background .15s ease;}
+.sidebar-foot .sb-logout:hover{background:rgba(220,38,38,.07);}
+.sidebar-foot .sb-logout:active{transform:scale(.98);}
+.sidebar-foot .sb-logout svg{width:16px;height:16px;}
+
+/* ── HERO ── */
+.hero{padding:32px 22px 4px;}
+.hero .eyebrow{
+  display:inline-flex;align-items:center;gap:6px;
+  font-size:0.76rem;font-weight:800;color:var(--c-ind,#4f46e5);letter-spacing:0.04em;
+  text-transform:uppercase;margin-bottom:10px;
+}
+.hero h1{font-size:1.55rem;font-weight:900;letter-spacing:-0.02em;line-height:1.2;}
+.hero .sub{color:var(--c-sub2,#64748b);font-size:0.88rem;margin-top:8px;line-height:1.5;}
+
+/* ── LINK CARD ── */
+.link-card{
+  margin:22px 22px 0;padding:22px;border-radius:20px;color:#fff;
+  background:linear-gradient(135deg,#0f172a 0%,#312e81 55%,#0891b2 100%);
+}
+.link-card .label{
+  display:flex;align-items:center;gap:6px;
+  font-size:0.74rem;color:var(--c-faint,#cbd5e1);font-weight:800;letter-spacing:0.03em;text-transform:uppercase;margin-bottom:12px;
+}
+.link-row{display:flex;gap:10px;align-items:center;}
+.link-box{
+  flex:1;background:rgba(255,255,255,0.1);border:1px solid rgba(255,255,255,0.2);
+  border-radius:12px;padding:13px 15px;font-size:0.82rem;font-family:monospace;
+  overflow-x:auto;white-space:nowrap;color:#fff;
+}
+.copy-btn{
+  flex-shrink:0;background:var(--c-bg,#fff);color:var(--indigo);border:none;padding:13px 16px;
+  border-radius:12px;font-weight:800;font-size:0.85rem;cursor:pointer;
+  display:flex;align-items:center;gap:6px;
+}
+.copy-btn.copied{background:#22c55e;color:#fff;}
+
+/* ── STATS LIST (single flat card, rows not boxes) ── */
+.stats-card{
+  margin:16px 22px 0;border:1px solid var(--c-line,#f1f5f9);border-radius:18px;padding:2px 18px;
+}
+.stat-row{display:flex;align-items:center;gap:13px;padding:14px 0;border-bottom:1px solid var(--c-line,#f1f5f9);}
+.stat-row:last-child{border-bottom:none;}
+.stat-icon{
+  width:36px;height:36px;border-radius:10px;background:var(--c-bg2,#f8fafc);color:var(--indigo);
+  display:flex;align-items:center;justify-content:center;flex-shrink:0;
+}
+.stat-info{flex:1;min-width:0;}
+.stat-val{font-size:1.05rem;font-weight:800;line-height:1.2;}
+.stat-lbl{font-size:0.78rem;color:var(--c-mute,#94a3b8);font-weight:600;margin-top:1px;}
+.bal-card{display:block;margin:16px 22px 0;padding:18px;border-radius:20px;text-decoration:none;color:inherit;background:var(--c-ok-bg,#f0fdf4);border:1px solid var(--c-line-ok,#dcfce7);-webkit-tap-highlight-color:transparent;transition:transform .15s}
+.bal-card:active{transform:scale(.985)}
+.bal-top{display:flex;align-items:center;gap:13px}
+.bal-ico{width:42px;height:42px;border-radius:12px;background:#16a34a;color:#fff;display:flex;align-items:center;justify-content:center;flex:none}
+.bal-ico svg{width:20px;height:20px}
+.bal-info{flex:1;min-width:0}
+.bal-lbl{font-size:.78rem;font-weight:700;color:var(--c-sub,#4b5563)}
+.bal-val{font-size:1.6rem;font-weight:900;letter-spacing:-.02em;line-height:1.15;color:var(--primary)}
+.bal-go{flex:none;display:inline-flex;align-items:center;gap:2px;font-size:.8rem;font-weight:800;color:#15803d}
+.bal-go svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.bal-note{margin-top:12px;padding-top:12px;border-top:1px solid rgba(22,163,74,.18);font-size:.82rem;color:var(--c-sub,#4b5563);line-height:1.45}
+.earn-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:16px 22px 0}
+.earn-tile{background:var(--c-bg,#fff);border:1px solid var(--c-line,#f1f5f9);border-radius:18px;padding:16px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.earn-tile .stat-icon{margin-bottom:12px}
+.earn-val{font-size:1.4rem;font-weight:900;letter-spacing:-.02em;line-height:1.15;overflow:hidden;text-overflow:ellipsis}
+
+/* ── SECTION ── */
+.section{padding:30px 22px 60px;}
+.section-eyebrow{
+  display:flex;align-items:center;gap:6px;
+  font-size:0.76rem;font-weight:800;color:var(--c-ind,#4f46e5);letter-spacing:0.04em;text-transform:uppercase;margin-bottom:8px;
+}
+.section h2{font-size:1.25rem;font-weight:900;letter-spacing:-0.01em;}
+
+.referred-card{
+  margin-top:18px;border:1px solid var(--c-line,#f1f5f9);border-radius:18px;padding:2px 18px;
+}
+.referred-row{display:flex;align-items:center;gap:12px;padding:14px 0;border-bottom:1px solid var(--c-line,#f1f5f9);}
+.referred-row:last-child{border-bottom:none;}
+.referred-row .avatar{
+  width:34px;height:34px;border-radius:50%;background:linear-gradient(135deg,var(--indigo),var(--accent));
+  color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:0.82rem;flex-shrink:0;
+}
+.referred-row .avatar svg{width:16px;height:16px;}
+.referred-row .info{min-width:0;flex:1;}
+.referred-row .name{font-weight:700;font-size:0.88rem;}
+.referred-row .email{font-size:0.76rem;color:var(--c-mute,#94a3b8);margin-top:1px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+
+.empty{padding:30px 18px;text-align:center;color:var(--c-mute,#94a3b8);font-size:0.86rem;border:1px solid var(--c-line,#f1f5f9);border-radius:18px;margin-top:18px;}
+
+.loader{width:26px;height:26px;border:4px solid rgba(0,0,0,0.06);border-top:4px solid var(--accent);border-radius:50%;animation:spin 0.7s linear infinite;margin:70px auto;}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* ── MY ACCOUNT VIEW ── */
+.card{background:var(--c-bg,#fff);border:1px solid var(--c-line,#f1f5f9);border-radius:18px;padding:22px;margin:0 22px;}
+.card + .card{margin-top:16px;}
+.card .card-title{font-size:0.98rem;font-weight:800;margin-bottom:16px;display:flex;align-items:center;gap:8px;}
+.card .card-title svg{width:18px;height:18px;color:var(--indigo);}
+.profile-row{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--c-line,#f8fafc);font-size:0.88rem;}
+.profile-row:last-child{border-bottom:none;}
+.profile-row .p-k{color:var(--c-mute,#94a3b8);font-weight:600;}
+.profile-row .p-v{font-weight:700;text-align:right;}
+.field{margin-bottom:14px;}
+.field label{display:block;font-size:0.8rem;font-weight:700;color:var(--c-sub,#374151);margin-bottom:6px;}
+.field input{
+  width:100%;padding:12px 13px;border-radius:10px;border:1.5px solid var(--c-line,#e2e8f0);font-size:0.9rem;
+  font-family:inherit;background:var(--c-bg,#fff);color:var(--primary);
+}
+.field input:focus{outline:none;border-color:var(--indigo);}
+.field input:disabled{background:var(--c-bg2,#f8fafc);color:var(--c-mute,#94a3b8);cursor:not-allowed;}
+.save-btn{
+  width:100%;padding:13px;border-radius:12px;border:none;margin-top:4px;
+  background:linear-gradient(90deg,var(--indigo),var(--accent));color:#fff;
+  font-weight:800;font-size:0.92rem;cursor:pointer;
+}
+.save-btn:disabled{opacity:0.6;cursor:default;}
+.save-msg{font-size:0.82rem;font-weight:700;margin-top:10px;display:none;}
+.save-msg.ok{color:#16a34a;display:block;}
+.save-msg.err{color:var(--c-red-txt,#dc2626);display:block;}
+.otp-box{border-top:1px solid var(--c-line,#eef2f7);margin-top:18px;padding-top:18px;}
+.otp-box .otp-note{font-size:0.82rem;color:var(--c-sub2,#64748b);line-height:1.5;margin-bottom:12px;}
+.otp-box .otp-note b{color:var(--primary);}
+.otp-row{display:flex;gap:10px;}
+.otp-row input{
+  flex:1;padding:12px 13px;border-radius:10px;border:1.5px solid var(--c-line,#e2e8f0);font-size:1rem;
+  font-family:inherit;background:var(--c-bg,#fff);color:var(--primary);letter-spacing:0.15em;text-align:center;font-weight:700;
+}
+.otp-row input:focus{outline:none;border-color:var(--indigo);}
+.otp-actions{display:flex;align-items:center;justify-content:space-between;margin-top:12px;gap:10px;}
+.otp-link{background:none;border:none;padding:0;font-size:0.8rem;font-weight:700;color:var(--indigo);cursor:pointer;}
+.otp-link:disabled{color:var(--c-mute,#94a3b8);cursor:default;}
+.otp-cancel{background:none;border:none;padding:0;font-size:0.8rem;font-weight:700;color:var(--c-mute,#94a3b8);cursor:pointer;}
+  
+  /* ── Sales funnel ── */
+  .fn-card{background:var(--c-bg,#fff);border:1px solid var(--c-line,#e2e8f0);border-radius:26px;padding:20px;margin-bottom:14px;}
+  .fn-tag{font-size:0.7rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--c-mute,#94a3b8);margin-bottom:14px;}
+  .fn-step{margin-bottom:16px;}
+  .fn-step:last-of-type{margin-bottom:0;}
+  .fn-top{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:7px;}
+  .fn-lbl{font-size:0.86rem;font-weight:700;color:var(--c-sub,#475569);}
+  .fn-val{font-size:1.15rem;font-weight:800;letter-spacing:-.02em;color:var(--primary);}
+  .fn-track{height:14px;border-radius:999px;background:var(--c-bg2,#f1f5f9);overflow:hidden;}
+  .fn-bar{height:100%;border-radius:999px;background:linear-gradient(90deg,var(--indigo),#06b6d4);min-width:0;transition:width .7s cubic-bezier(.22,1,.36,1);}
+  .fn-rate{display:inline-block;margin-top:7px;font-size:0.76rem;font-weight:700;color:var(--indigo);background:rgba(79,70,229,.10);padding:3px 10px;border-radius:999px;}
+  .fn-hint{margin-top:16px;padding:12px 14px;border-radius:16px;background:rgba(79,70,229,.08);font-size:0.86rem;line-height:1.5;color:var(--c-sub,#475569);}
+  .fn-seg{display:flex;gap:4px;padding:4px;border-radius:999px;background:var(--c-bg2,#f1f5f9);margin-bottom:18px;}
+  .fn-seg button{flex:1;border:0;background:none;padding:9px 0;border-radius:999px;font:inherit;font-size:0.84rem;font-weight:700;color:var(--c-sub2,#64748b);cursor:pointer;transition:background-color .2s,color .2s,box-shadow .2s;}
+  .fn-seg button.on{background:var(--c-bg,#fff);color:var(--primary);box-shadow:0 1px 4px rgba(15,23,42,.14);}
+  .fn-figs{display:flex;gap:22px;margin-bottom:14px;}
+  .fn-fig b{display:block;font-size:1.45rem;font-weight:800;letter-spacing:-.03em;color:var(--primary);}
+  .fn-fig span{font-size:0.78rem;font-weight:600;color:var(--c-sub2,#64748b);}
+  .fn-chart{width:100%;height:96px;display:block;}
+  .fn-axis{display:flex;justify-content:space-between;margin-top:6px;font-size:0.72rem;font-weight:600;color:var(--c-mute,#94a3b8);}
+  .fn-empty{padding:18px 6px 6px;text-align:center;font-size:0.88rem;line-height:1.5;color:var(--c-sub2,#64748b);}
+  .fn-list{display:flex;flex-direction:column;}
+  .fn-row{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:.5px solid var(--c-line,#e2e8f0);}
+  .fn-row:last-child{border-bottom:0;padding-bottom:0;}
+  .fn-row:first-child{padding-top:0;}
+  .fn-rank{width:24px;height:24px;border-radius:50%;background:rgba(79,70,229,.10);color:var(--indigo);font-size:0.76rem;font-weight:800;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+  .fn-cover{width:34px;height:46px;border-radius:6px;object-fit:cover;background:var(--c-bg2,#f1f5f9);flex-shrink:0;}
+  .fn-info{flex:1;min-width:0;}
+  .fn-name{font-size:0.9rem;font-weight:700;color:var(--primary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .fn-sub{font-size:0.76rem;color:var(--c-sub2,#64748b);margin-top:2px;}
+  .fn-pill{font-size:0.8rem;font-weight:800;color:var(--indigo);flex-shrink:0;}
+  .fn-plus{font-size:0.9rem;font-weight:800;color:#16a34a;flex-shrink:0;}
+
+/* ── Update bank details: its own full-screen flow ── */
+.bf{position:fixed;inset:0;z-index:1000;background:var(--c-bg2,#f8fafc);display:flex;flex-direction:column;animation:bfIn .28s cubic-bezier(.22,1,.36,1)}
+@keyframes bfIn{from{transform:translateY(28px);opacity:0}to{transform:none;opacity:1}}
+.bf-top{display:flex;align-items:center;gap:14px;padding:calc(12px + env(safe-area-inset-top,0px)) 16px 10px}
+.bf-back{flex:none;width:42px;height:42px;border-radius:50%;border:none;background:var(--c-bg,#fff);color:var(--primary);display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 4px 14px -6px rgba(15,23,42,.35)}
+.bf-back svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.bf-steps{flex:1;display:flex;gap:6px}
+.bf-steps i{flex:1;height:5px;border-radius:99px;background:var(--c-line,#e2e8f0);transition:background .3s}
+.bf-steps i.on{background:linear-gradient(90deg,var(--indigo),var(--accent))}
+.bf-scroll{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:8px 22px calc(32px + env(safe-area-inset-bottom,0px))}
+.bf-inner{max-width:440px;margin:0 auto}
+.bf-ico{width:64px;height:64px;border-radius:20px;background:var(--c-tonal,#eef2ff);color:var(--indigo);display:flex;align-items:center;justify-content:center;margin:20px 0 18px}
+.bf-ico svg{width:30px;height:30px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.bf-ico.ok{background:#dcfce7;color:#16a34a}
+.bf h2{font-size:1.7rem;font-weight:800;letter-spacing:-.02em;color:var(--primary);margin:0 0 8px;line-height:1.15}
+.bf-sub{font-size:.95rem;color:var(--c-sub2,#64748b);line-height:1.55;margin-bottom:26px}
+.bf-sub b{color:var(--primary);word-break:break-all}
+.bf-digits{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin-bottom:6px}
+.bf-digit{width:100%;min-width:0;aspect-ratio:1/1.2;border-radius:14px;border:1.5px solid var(--c-line,#e2e8f0);background:var(--c-bg,#fff);color:var(--primary);font-family:inherit;font-size:1.55rem;font-weight:800;text-align:center;padding:0;transition:border-color .15s,box-shadow .15s}
+.bf-digit:focus{outline:none;border-color:var(--indigo);box-shadow:0 0 0 4px rgba(79,70,229,.14)}
+.bf-digit.filled{border-color:var(--indigo)}
+.bf-digits.err .bf-digit{border-color:#dc2626;animation:bfShake .36s}
+@keyframes bfShake{20%{transform:translateX(-6px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(4px)}}
+.bf .save-btn{padding:16px;font-size:1rem;border-radius:16px;margin-top:18px}
+.bf-actions{display:flex;align-items:center;justify-content:center;margin-top:18px}
+.bf-sum{background:var(--c-bg,#fff);border:1px solid var(--c-line,#e2e8f0);border-radius:18px;padding:6px 18px;margin:6px 0 4px}
+.bf .field label{font-size:.82rem}
+.bf .field input{padding:14px 15px;font-size:1rem;border-radius:14px}
+@media (prefers-reduced-motion:reduce){.bf{animation:none}.bf-digits.err .bf-digit{animation:none}}
+
+/* ── Skeleton loading (replaces the spinner) ── */
+.sk{background:linear-gradient(90deg,var(--c-line,#eef2f7) 25%,var(--c-bg2,#f8fafc) 50%,var(--c-line,#eef2f7) 75%);background-size:200% 100%;animation:skShimmer 1.3s ease-in-out infinite;border-radius:10px}
+@keyframes skShimmer{to{background-position:-200% 0}}
+.sk-line{height:14px;margin-bottom:10px}
+.sk-hero{padding:32px 22px 4px}
+.sk-card{background:var(--c-bg,#fff);border:1px solid var(--c-line,#f1f5f9);border-radius:18px;padding:20px;margin:20px 22px 0}
+.sk-row{display:flex;align-items:center;gap:13px;padding:13px 0}
+.sk-ico{width:40px;height:40px;border-radius:12px;flex:none}
+@media (prefers-reduced-motion:reduce){.sk{animation:none}}
+/* ── Product-affiliate dashboard ── */
+.sidebar-nav{overflow-y:auto;}
+.nav-group{padding:14px 14px 6px;font-size:.68rem;font-weight:800;letter-spacing:.07em;text-transform:uppercase;color:var(--c-mute,#94a3b8);}
+.nav-item.sub{padding:10px 14px 10px 20px;font-size:.86rem;}
+.nav-item.sub svg{width:17px;height:17px;}
+.blk{margin:16px 22px 0;}
+.qa-row{display:flex;gap:10px;margin:18px 22px 0;flex-wrap:wrap;}
+.qa{flex:1 1 0;display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:12px 14px;border-radius:999px;border:1px solid var(--c-line,#e2e8f0);background:var(--c-bg2,#f1f5f9);color:var(--primary);font:inherit;font-weight:800;font-size:.84rem;text-decoration:none;cursor:pointer;white-space:nowrap;}
+.qa:active{transform:scale(.97);}
+.qa.primary{flex-basis:100%;background:linear-gradient(90deg,var(--indigo),var(--accent));color:#fff;border-color:transparent;padding:14px;font-size:.92rem;}
+.pill{display:inline-block;font-size:.72rem;font-weight:800;padding:3px 10px;border-radius:999px;white-space:nowrap;}
+.pill.pending{background:rgba(245,158,11,.15);color:#b45309;}
+.pill.confirmed,.pill.completed{background:rgba(22,163,74,.13);color:#15803d;}
+.pill.cancelled,.pill.refunded,.pill.failed,.pill.reversed,.pill.abandoned{background:rgba(220,38,38,.11);color:#b91c1c;}
+.pill.processing,.pill.in-progress{background:rgba(79,70,229,.11);color:var(--indigo);}
+[data-theme="dark"] .pill.pending{color:#fbbf24;} [data-theme="dark"] .pill.confirmed,[data-theme="dark"] .pill.completed{color:#4ade80;}
+[data-theme="dark"] .pill.cancelled,[data-theme="dark"] .pill.refunded,[data-theme="dark"] .pill.failed,[data-theme="dark"] .pill.reversed,[data-theme="dark"] .pill.abandoned{color:#f87171;}
+.tabs{display:flex;gap:4px;padding:4px;border-radius:999px;background:var(--c-bg2,#f1f5f9);margin:18px 22px 0;}
+.tabs a{flex:1;text-align:center;padding:9px 0;border-radius:999px;font-size:.84rem;font-weight:700;color:var(--c-sub2,#64748b);text-decoration:none;}
+.tabs a.on{background:var(--c-bg,#fff);color:var(--primary);box-shadow:0 1px 4px rgba(15,23,42,.14);}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:0 22px;margin-top:18px;scrollbar-width:none;}
+.chips::-webkit-scrollbar{display:none;}
+.chip{flex:none;border:1px solid var(--c-line,#e2e8f0);background:var(--c-bg,#fff);color:var(--c-sub2,#64748b);border-radius:999px;padding:8px 14px;font:inherit;font-size:.8rem;font-weight:700;cursor:pointer;}
+.chip.on{background:var(--c-ink-bg,#0f172a);color:#fff;border-color:transparent;}
+.custom-range{display:flex;gap:8px;align-items:flex-end;margin:12px 22px 0;}
+.custom-range .field{flex:1;margin:0;min-width:0;}
+.custom-range .save-btn{width:auto;margin:0;padding:12px 16px;}
+.metric-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:16px 22px 0;}
+.metric{background:var(--c-bg,#fff);border:1px solid var(--c-line,#f1f5f9);border-radius:18px;padding:14px 16px;min-width:0;}
+.metric .v{font-size:1.25rem;font-weight:900;letter-spacing:-.02em;line-height:1.2;overflow:hidden;text-overflow:ellipsis;}
+.metric .l{font-size:.76rem;color:var(--c-mute,#94a3b8);font-weight:700;margin-top:3px;}
+.fn-card.blk{margin:16px 22px 0;}
+.legend{display:flex;gap:14px;margin-top:10px;font-size:.74rem;font-weight:700;color:var(--c-sub2,#64748b);}
+.legend i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;}
+.pcard{display:flex;flex-direction:column;gap:12px;background:var(--c-bg,#fff);border:1px solid var(--c-line,#f1f5f9);border-radius:20px;padding:16px;margin:14px 22px 0;}
+.pc-top{display:flex;gap:14px;}
+.pc-cover{width:68px;height:94px;border-radius:8px;object-fit:cover;background:var(--c-bg2,#f1f5f9);flex:none;}
+.pc-info{min-width:0;flex:1;}
+.pc-title{font-size:1rem;font-weight:800;line-height:1.25;}
+.pc-meta{font-size:.78rem;color:var(--c-sub2,#64748b);margin-top:3px;}
+.pc-price{font-size:1.05rem;font-weight:900;margin-top:8px;}
+.pc-earn{display:flex;gap:8px;flex-wrap:wrap;}
+.tag{font-size:.76rem;font-weight:800;padding:5px 11px;border-radius:999px;background:rgba(79,70,229,.10);color:var(--indigo);}
+.tag.green{background:rgba(22,163,74,.12);color:#15803d;}
+.link-card.light{margin:16px 22px 0;}
+.share-row{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:14px;}
+.share-btn{display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 4px;border-radius:14px;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.1);color:#fff;font:inherit;font-size:.74rem;font-weight:700;text-decoration:none;cursor:pointer;}
+.share-btn svg{width:20px;height:20px;}
+.note{font-size:.8rem;color:var(--c-sub2,#64748b);line-height:1.5;margin:14px 22px 0;}
+.rec{padding:14px 0;border-bottom:1px solid var(--c-line,#f1f5f9);}
+.rec:last-child{border-bottom:0;padding-bottom:0;}.rec:first-child{padding-top:0;}
+.rec-top{display:flex;justify-content:space-between;align-items:center;gap:10px;}
+.rec-title{font-weight:800;font-size:.92rem;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.rec-sub{font-size:.76rem;color:var(--c-sub2,#64748b);margin-top:4px;line-height:1.5;}
+.rec-amt{font-weight:900;font-size:.95rem;color:#16a34a;}
+.rec-amt.neg{color:var(--c-red-txt,#dc2626);}
+.prog{height:12px;border-radius:999px;background:var(--c-bg2,#f1f5f9);overflow:hidden;margin-top:10px;}
+.prog i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,var(--indigo),#06b6d4);transition:width .7s cubic-bezier(.22,1,.36,1);}
+.tbl-wrap{overflow-x:auto;}
+.tbl{width:100%;border-collapse:collapse;font-size:.82rem;}
+.tbl th{font-size:.7rem;text-transform:uppercase;letter-spacing:.05em;color:var(--c-mute,#94a3b8);text-align:right;padding:0 0 8px 10px;}
+.tbl th:first-child,.tbl td:first-child{text-align:left;padding-left:0;}
+.tbl td{padding:11px 0 11px 10px;border-top:1px solid var(--c-line,#f1f5f9);text-align:right;font-weight:700;}
+.tbl td:first-child{font-weight:800;max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.hbar{margin-bottom:12px;}.hbar:last-child{margin-bottom:0;}
+.hbar-top{display:flex;justify-content:space-between;gap:10px;font-size:.82rem;font-weight:700;margin-bottom:6px;}
+.hbar-top span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.err-box{margin:30px 22px;padding:22px 18px;border:1px solid var(--c-line,#f1f5f9);border-radius:18px;text-align:center;color:var(--c-sub2,#64748b);font-size:.88rem;line-height:1.5;}
+.err-box button{margin-top:12px;border:0;border-radius:999px;padding:10px 18px;font:inherit;font-weight:800;background:var(--c-bg2,#f1f5f9);color:var(--primary);cursor:pointer;}
+.back-link{display:inline-flex;align-items:center;gap:4px;margin:18px 22px 0;font-size:.82rem;font-weight:800;color:var(--indigo);text-decoration:none;}
+
+.susp-banner{margin:18px 22px 0;padding:16px 18px;border-radius:18px;border:1px solid rgba(220,38,38,.35);background:rgba(220,38,38,.08);}
+.susp-banner b{display:block;font-size:1rem;color:#b91c1c;margin-bottom:6px;}
+[data-theme="dark"] .susp-banner b{color:#f87171;}
+.susp-banner p{margin:0 0 12px;font-size:.86rem;line-height:1.55;color:var(--c-sub2,#64748b);}
+.susp-banner a{display:inline-block;padding:9px 16px;border-radius:999px;background:#b91c1c;color:#fff;font-weight:800;font-size:.82rem;text-decoration:none;}
+.save-btn.off{opacity:.55;pointer-events:none;}
+/* ── Compact data screens (Sales / Abandoned / Payouts / Upcoming) ── */
+.bank-nudge{display:none;margin:14px 22px 0;padding:14px 16px;border-radius:18px;border:1px solid var(--c-line-warn,#fcd9a8);background:var(--c-warn-bg,#fff7ea);align-items:center;gap:12px;}
+.bank-nudge.show{display:flex;}
+.bank-nudge .bn-txt{flex:1;min-width:0;}
+.bank-nudge b{display:block;font-size:.9rem;font-weight:800;color:var(--primary);}
+.bank-nudge span{display:block;font-size:.78rem;line-height:1.4;color:var(--c-sub2,#64748b);margin-top:2px;}
+.bank-nudge button{flex-shrink:0;border:0;border-radius:99px;padding:10px 16px;background:var(--blue,#1d5bff);color:#fff;font:inherit;font-weight:700;font-size:.82rem;cursor:pointer;}
+.bank-empty .be-note{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border-radius:14px;background:var(--c-warn-bg,#fff7ea);border:1px solid var(--c-line-warn,#fcd9a8);font-size:.84rem;line-height:1.45;color:var(--primary);margin-bottom:16px;}
+.bank-empty .be-note b{font-weight:800;}
+.bank-empty ol{list-style:none;margin:0 0 4px;padding:0;display:grid;gap:12px;}
+.bank-empty li{display:flex;gap:12px;align-items:flex-start;}
+.bank-empty li i{flex-shrink:0;width:26px;height:26px;border-radius:50%;background:var(--c-tonal,rgba(29,91,255,.10));color:var(--blue,#1d5bff);display:flex;align-items:center;justify-content:center;font-style:normal;font-weight:800;font-size:.8rem;}
+.bank-empty li b{display:block;font-size:.9rem;font-weight:700;}
+.bank-empty li span{display:block;font-size:.8rem;color:var(--c-sub2,#64748b);line-height:1.4;margin-top:1px;}
+.ds-head{margin:20px 22px 0;} .ds-head h1{font-size:1.3rem;font-weight:800;letter-spacing:-.02em;margin:0;}
+.ds-head p{margin:4px 0 0;font-size:.82rem;line-height:1.45;color:var(--c-sub2,#64748b);}
+.ds-range{display:inline-flex;align-items:center;gap:8px;margin:14px 22px 0;padding:0 12px;border:1px solid var(--c-line,#e2e8f0);border-radius:999px;background:var(--c-bg,#fff);}
+.ds-range svg{width:15px;height:15px;color:var(--c-sub2,#64748b);display:block;}
+.ds-range select{border:0;background:none;font:inherit;font-size:.82rem;font-weight:600;color:var(--primary);padding:9px 2px;outline:none;}
+.ds-sum{display:grid;grid-template-columns:1fr 1fr;margin:14px 22px 0;border:1px solid var(--c-line,#e2e8f0);border-radius:16px;background:var(--c-bg,#fff);overflow:hidden;}
+.ds-cell{padding:13px 15px;border-bottom:1px solid var(--c-line,#e2e8f0);min-width:0;}
+.ds-cell:nth-child(odd){border-right:1px solid var(--c-line,#e2e8f0);} .ds-cell:nth-last-child(-n+2){border-bottom:0;}
+.ds-lbl{font-size:.74rem;color:var(--c-sub2,#64748b);font-weight:500;}
+.ds-val{font-size:1.02rem;font-weight:700;margin-top:6px;letter-spacing:-.01em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.ds-search{display:flex;align-items:center;gap:9px;margin:14px 22px 0;padding:0 13px;border:1px solid var(--c-line,#e2e8f0);border-radius:12px;background:var(--c-bg,#fff);}
+.ds-search svg{width:16px;height:16px;flex:none;color:var(--c-mute,#94a3b8);}
+.ds-search input{flex:1;min-width:0;border:0;background:none;font:inherit;font-size:.86rem;padding:12px 0;outline:none;color:var(--primary);}
+.ds-bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:10px 22px 0;}
+.ds-btn{display:inline-flex;align-items:center;gap:7px;padding:9px 13px;border:1px solid var(--c-line,#e2e8f0);border-radius:10px;background:var(--c-bg,#fff);color:var(--primary);font:inherit;font-size:.8rem;font-weight:600;cursor:pointer;}
+.ds-btn svg{width:15px;height:15px;} .ds-btn.dark{background:var(--c-ink-bg,#111);color:#fff;border-color:transparent;}
+.ds-sort{margin-left:auto;border-radius:999px;appearance:none;-webkit-appearance:none;padding-right:14px;}
+.ds-filters{display:flex;gap:8px;flex-wrap:wrap;margin:10px 22px 0;} .ds-filters[hidden]{display:none;}
+.ds-count{margin:14px 22px 0;font-size:.82rem;font-weight:700;}
+#dsList{margin:8px 22px 0;display:flex;flex-direction:column;gap:8px;}
+.ds-row{display:grid;grid-template-columns:1fr auto;gap:4px 12px;padding:12px 14px;border:1px solid var(--c-line,#e2e8f0);border-radius:14px;background:var(--c-bg,#fff);}
+.ds-t{font-size:.86rem;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;} .ds-s{font-size:.74rem;color:var(--c-sub2,#64748b);margin-top:3px;line-height:1.4;}
+.ds-r{text-align:right;} .ds-amt{font-size:.88rem;font-weight:800;} .ds-r .pill{margin-top:4px;font-size:.68rem;padding:2px 8px;}
+.ds-x{grid-column:1/-1;font-size:.74rem;color:var(--c-sub2,#64748b);padding-top:7px;border-top:1px dashed var(--c-line,#e2e8f0);}
+.ds-empty{padding:34px 16px;text-align:center;font-size:.86rem;color:var(--c-sub2,#64748b);border:1px solid var(--c-line,#e2e8f0);border-radius:14px;background:var(--c-bg,#fff);}
+.ds-prog{margin:14px 22px 0;padding:13px 15px;border:1px solid var(--c-line,#e2e8f0);border-radius:16px;background:var(--c-bg,#fff);}
+.ds-prog-top{display:flex;justify-content:space-between;font-size:.8rem;font-weight:600;} .ds-prog .prog{height:9px;}
+/* ── Compact type & spacing for every screen ── */
+.hero{display:none;}
+.ds-head{margin-top:20px;}
+.metric-grid{gap:0;margin:14px 22px 0;border:1px solid var(--c-line,#e2e8f0);border-radius:16px;background:var(--c-bg,#fff);overflow:hidden;}
+.metric{display:flex;flex-direction:column-reverse;border:0;border-radius:0;padding:13px 15px;border-bottom:1px solid var(--c-line,#e2e8f0);}
+.metric:nth-child(odd){border-right:1px solid var(--c-line,#e2e8f0);} .metric:nth-last-child(-n+2){border-bottom:0;}
+.metric .v{font-size:1.02rem;font-weight:700;letter-spacing:-.01em;white-space:nowrap;margin-top:6px;}
+.metric .l{font-size:.74rem;font-weight:500;color:var(--c-sub2,#64748b);margin:0;}
+.qa-row{margin-top:14px;gap:8px;} .qa{padding:10px 12px;font-size:.8rem;font-weight:700;} .qa.primary{padding:12px;font-size:.86rem;}
+.fn-card{border-radius:16px;padding:15px;} .fn-card.blk{margin-top:12px;}
+.fn-tag{font-size:.74rem !important;}
+.ds-sec{display:flex;justify-content:space-between;align-items:center;margin:18px 22px 0;font-size:.82rem;font-weight:700;} .ds-sec a{font-size:.76rem;color:var(--indigo);text-decoration:none;font-weight:600;}
+.ds-stack{margin:8px 22px 0;display:flex;flex-direction:column;gap:8px;}
+.note{font-size:.76rem;margin-top:12px;}
+.pcard{border-radius:16px;padding:13px;margin:0;gap:10px;} #dsList .pcard{margin:0;}
+.pc-cover{width:52px;height:72px;} .pc-title{font-size:.88rem;} .pc-meta{font-size:.74rem;} .pc-price{font-size:.9rem;margin-top:5px;}
+.tag{font-size:.7rem;padding:4px 9px;} .pcard .save-btn{padding:11px;font-size:.82rem;}
+.link-card.light{margin-top:12px;border-radius:16px;} .share-btn{font-size:.7rem;padding:10px 4px;}
+.card{border-radius:16px;padding:15px;} .card-title{font-size:.86rem;} .profile-row{font-size:.82rem;}
+.chip{font-size:.76rem;padding:7px 12px;} .tbl{font-size:.78rem;} .hbar-top{font-size:.78rem;}
+.err-box{font-size:.84rem;}
+.back-link{font-size:.78rem;margin-top:14px;}
+.sidebar-nav .nav-item{font-size:.86rem;} .nav-item.sub{font-size:.82rem;}
+</style>
+<link rel="stylesheet" href="/theme.css?v=1">
+  <link rel="stylesheet" href="/affiliate-glass.css">
+  <script src="/affiliate-glass.js" defer></script>
 <style>
-:root{--ink:#0e1a2b;--mut:#5b6b80;--line:#e3e8ef;--bg:#f5f7fb;--blue:#1d5bff;--bd:#1546c9;--grn:#0a8f5b;--gbg:#e6f6ee;--red:#c62828;--rbg:#fdeaea;--amb:#9a6700;--abg:#fff4d6;--surface:#fff;--tint2:#eef2ff}
-html[data-theme="dark"]{color-scheme:dark;--ink:#e7e9ee;--mut:#9ba3b0;--line:#272d38;--bg:#0a0c10;--surface:#0f1217;--blue:#4a78ff;--bd:#3a64e0;--grn:#34d399;--gbg:rgba(16,185,129,.16);--red:#f87171;--rbg:rgba(248,113,113,.14);--amb:#fbbf24;--abg:rgba(251,191,36,.14);--tint2:#181c24}
-*{box-sizing:border-box;margin:0}
-body{font:15px/1.5 "Avenir Next","Segoe UI",system-ui,-apple-system,Roboto,sans-serif;color:var(--ink);background:var(--bg);-webkit-font-smoothing:antialiased;padding-bottom:env(safe-area-inset-bottom,0)}
-a{color:inherit;text-decoration:none}
-header{position:sticky;top:0;z-index:10;background:var(--surface);border-bottom:1px solid var(--line);padding-top:env(safe-area-inset-top,0)}
-.bar{max-width:760px;margin:0 auto;padding:0 16px;height:56px;display:flex;align-items:center;gap:10px}
-.logo{display:flex;align-items:center;gap:8px;font-weight:800;letter-spacing:-.02em}.logo img{width:28px;height:28px;border-radius:7px}
-.bar .out{margin-left:auto;font:inherit;font-weight:700;font-size:.85rem;color:var(--mut);background:none;border:0;cursor:pointer}
-nav.tabs{max-width:760px;margin:0 auto;display:flex;gap:6px;overflow-x:auto;padding:0 16px 10px;scrollbar-width:none}
-nav.tabs::-webkit-scrollbar{display:none}
-.tab{flex:none;padding:8px 15px;border-radius:99px;border:1px solid var(--line);background:var(--surface);font-weight:700;font-size:.85rem;color:var(--mut)}
-.tab.on{background:var(--ink);border-color:var(--ink);color:var(--surface)}
-main{max-width:760px;margin:0 auto;padding:18px 16px 60px}
-h1{font-size:1.35rem;letter-spacing:-.02em;margin-bottom:4px}.sub{color:var(--mut);font-size:.9rem;margin-bottom:16px}
-.card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:12px}
-.card h3{font-size:1rem;margin-bottom:2px}.mut{color:var(--mut);font-size:.85rem}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
-.stat{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px}.stat small{display:block;color:var(--mut);font-size:.78rem}.stat b{font-size:1.25rem;letter-spacing:-.02em}
-label{display:block;font-weight:700;font-size:.82rem;margin:12px 0 5px}
-input,select,textarea{width:100%;font:inherit;color:var(--ink);background:var(--surface);border:1.5px solid var(--line);border-radius:12px;padding:11px 12px}
-textarea{min-height:96px;resize:vertical}input:focus,select:focus,textarea:focus{outline:2px solid var(--blue);border-color:transparent}
-.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 20px;border-radius:99px;border:1.5px solid var(--blue);background:var(--blue);color:#fff;font:inherit;font-weight:700;cursor:pointer}
-.btn.g{background:transparent;color:var(--ink);border-color:var(--line)}.btn.sm{min-height:36px;padding:0 14px;font-size:.85rem}.btn.red{background:transparent;color:var(--red);border-color:var(--line)}
-.btn:disabled{opacity:.55;cursor:default}
-.msg{font-size:.85rem;margin-top:8px;min-height:1.2em}.msg.err{color:var(--red)}.msg.ok{color:var(--grn)}
-.pill{display:inline-block;font-size:.72rem;font-weight:800;padding:3px 10px;border-radius:99px;background:var(--tint2);color:var(--blue)}
-.pill.published,.pill.confirmed,.pill.completed,.pill.accepted{background:var(--gbg);color:var(--grn)}.pill.pending,.pill.processing,.pill.review{background:var(--abg);color:var(--amb)}
-.pill.failed,.pill.refunded,.pill.cancelled,.pill.declined,.pill.reversed,.pill.unpublished{background:var(--rbg);color:var(--red)}
-.row{display:flex;gap:10px;align-items:center;justify-content:space-between}.row>div{min-width:0}
-.cats{display:grid;grid-template-columns:1fr 1fr;gap:8px}.cat{border:1.5px solid var(--line);border-radius:12px;padding:10px;font-size:.82rem;font-weight:700;background:var(--surface);color:var(--ink);text-align:left;cursor:pointer;display:flex;gap:8px;align-items:center;font-family:inherit}
-.cat.on{border-color:var(--blue);background:var(--tint2)}
-.chips{display:flex;flex-wrap:wrap;gap:7px}.chip{padding:7px 12px;border-radius:99px;border:1.5px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;font-size:.8rem;font-weight:600;cursor:pointer}.chip.on{border-color:var(--blue);background:var(--tint2);color:var(--blue)}
-.sw{display:flex;align-items:center;gap:10px}.sw input{width:auto}
-.empty{text-align:center;color:var(--mut);padding:26px 10px;border:1px dashed var(--line);border-radius:16px}
-.note{background:var(--tint2);border-radius:12px;padding:12px;font-size:.85rem;color:var(--mut);margin-bottom:12px}
-.li{padding:12px 0;border-top:1px solid var(--line)}.li:first-child{border-top:0}
-@media(min-width:560px){.cats{grid-template-columns:1fr 1fr 1fr}}
+.field select,.field textarea{width:100%;padding:12px 13px;border-radius:10px;border:1.5px solid var(--c-line,#e2e8f0);font-size:.9rem;font-family:inherit;background:var(--c-bg,#fff);color:var(--primary);}
+.field select:focus,.field textarea:focus{outline:none;border-color:var(--indigo);}
+.field textarea{resize:vertical;min-height:110px;}
+.chipset{display:flex;flex-wrap:wrap;gap:8px;}
+.chipset .chip{flex:none;}
 </style>
 </head>
-<body>
-<header><div class="bar"><a class="logo" href="/"><img src="https://mindshiftbooks.shop/MINDSHIFT.jpg" alt="">Publishing</a><button class="out" id="out" type="button">Sign out</button></div>
-<nav class="tabs" id="tabs" hidden>
-<a class="tab" href="#books" data-v="books">Books</a><a class="tab" href="#affiliate" data-v="affiliate">Affiliate</a><a class="tab" href="#earnings" data-v="earnings">Earnings</a><a class="tab" href="#payout" data-v="payout">Payout settings</a></nav></header>
-<main id="main"><div class="empty">Loading…</div></main>
+<body data-large-title>
+
+<div class="sidebar-overlay" id="sidebarOverlay"></div>
+<div class="sidebar" id="sidebar">
+  <div class="sidebar-head">
+    <img src="/MINDSHIFT.jpg" alt="MindShift Publishing logo" onerror="this.onerror=null;this.src='https://mindshiftbooks.shop/MINDSHIFT.jpg'">
+    <div class="name">MindShift Publishing</div>
+  </div>
+  <div class="sidebar-nav">
+    <button class="nav-item active" data-view="overview" data-go="#overview">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg>
+      Overview
+    </button>
+    <button class="nav-item" data-view="books" data-go="#books">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5a2 2 0 012-2h12v16H6a2 2 0 00-2 2V5z"/><path d="M4 19a2 2 0 012-2h12"/></svg>
+      Books
+    </button>
+    <button class="nav-item" data-view="affiliate" data-go="#affiliate">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 15l6-6"/><path d="M11 5l1-1a4 4 0 015.7 5.7l-2 2"/><path d="M13 19l-1 1a4 4 0 01-5.7-5.7l2-2"/></svg>
+      Affiliate
+    </button>
+
+    <div class="nav-group">Sales</div>
+    <button class="nav-item sub" data-view="sales" data-go="#sales">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1.4"/><circle cx="18" cy="21" r="1.4"/><path d="M2 3h2l2.6 12.4a2 2 0 002 1.6h8.8a2 2 0 002-1.5L21 8H6"/></svg>
+      Sales
+    </button>
+
+    <div class="nav-group">Wallet</div>
+    <button class="nav-item sub" data-view="wallet" data-go="#wallet">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 012-2h13a2 2 0 012 2v11a2 2 0 01-2 2H5a2 2 0 01-2-2V7z"/><path d="M16 12h4"/></svg>
+      Wallet
+    </button>
+    <button class="nav-item sub" data-view="payouts" data-go="#payouts">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M4 20h16"/></svg>
+      Payouts
+    </button>
+    <button class="nav-item sub" data-view="upcoming" data-go="#upcoming">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>
+      Upcoming Payout
+    </button>
+    <button class="nav-item sub" data-view="settings" data-go="#settings">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 20a8 8 0 0116 0"/></svg>
+      Payout Settings
+    </button>
+  </div>
+  <div class="sidebar-foot">
+    <a href="/">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5"/><path d="M12 19l-7-7 7-7"/></svg>
+      Back to home
+    </a>
+    <button type="button" id="sbLogout" class="sb-logout">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg>
+      Log out
+    </button>
+  </div>
+</div>
+
+<header>
+  <div class="left">
+    <button class="menu-btn" id="menuBtn" aria-label="Open menu">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+    </button>
+    <a class="brand" href="/">
+      <img src="/MINDSHIFT.jpg" alt="MindShift Publishing logo" onerror="this.onerror=null;this.src='https://mindshiftbooks.shop/MINDSHIFT.jpg'">
+      MindShift Publishing
+    </a>
+  </div>
+  <div class="hdr-actions">
+    <div class="settings">
+      <button type="button" class="gear" id="settingsBtn" aria-haspopup="menu" aria-expanded="false" aria-label="Settings">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-2 2 2 2 0 01-2-2v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83 0 2 2 0 010-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 01-2-2 2 2 0 012-2h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 010-2.83 2 2 0 012.83 0l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V3a2 2 0 012-2 2 2 0 012 2v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 0 2 2 0 010 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9a1.65 1.65 0 001.51 1H21a2 2 0 012 2 2 2 0 01-2 2h-.09a1.65 1.65 0 00-1.51 1z"/></svg>
+      </button>
+      <div class="menu" id="settingsMenu" role="menu" aria-label="Appearance" hidden>
+        <div class="menu-label">Appearance</div>
+        <button type="button" role="menuitemradio" aria-checked="false" data-theme-choice="light">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+          Light<span class="tick"></span>
+        </button>
+        <button type="button" role="menuitemradio" aria-checked="false" data-theme-choice="dark">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1111.2 3a7 7 0 009.8 9.8z"/></svg>
+          Dark<span class="tick"></span>
+        </button>
+        <button type="button" role="menuitemradio" aria-checked="false" data-theme-choice="system">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+          System<span class="tick"></span>
+        </button>
+      </div>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+  <div id="mainContent">
+    <div class="sk-hero" aria-busy="true" aria-label="Loading">
+      <div class="sk sk-line" style="width:92px;height:12px"></div>
+      <div class="sk sk-line" style="width:88%;height:26px;margin-top:6px"></div>
+      <div class="sk sk-line" style="width:62%;height:26px"></div>
+      <div class="sk sk-line" style="width:94%;margin-top:10px"></div>
+      <div class="sk sk-line" style="width:70%"></div>
+    </div>
+    <div class="sk-card">
+      <div class="sk sk-line" style="width:120px;height:12px"></div>
+      <div class="sk" style="height:48px;border-radius:12px;margin-top:6px"></div>
+    </div>
+    <div class="sk" style="height:112px;border-radius:20px;margin:16px 22px 0"></div>
+    <div class="earn-grid" style="margin-top:12px">
+      <div class="earn-tile"><div class="sk sk-ico" style="margin-bottom:12px"></div><div class="sk sk-line" style="width:70%;height:20px"></div><div class="sk sk-line" style="width:45%;height:11px;margin:0"></div></div>
+      <div class="earn-tile"><div class="sk sk-ico" style="margin-bottom:12px"></div><div class="sk sk-line" style="width:60%;height:20px"></div><div class="sk sk-line" style="width:40%;height:11px;margin:0"></div></div>
+    </div>
+    <div class="sk" style="height:62px;border-radius:18px;margin:12px 22px 0"></div>
+  </div>
+</div>
 
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 <script src="/auth.js"></script>
 <script>
-(function () {
-  var main = document.getElementById('main'), tabs = document.getElementById('tabs');
-  var ME = null, TERMS = null, CATS = null, BOOKS = null;
-  var nf = new Intl.NumberFormat('en-NG');
-  var money = function (n) { return '₦' + nf.format(Math.round(Number(n) || 0)); };
-  var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
-  var fdate = function (iso) { return iso ? new Date(iso).toLocaleDateString('en-NG', { day: 'numeric', month: 'short', year: 'numeric' }) : '—'; };
-  var $ = function (id) { return document.getElementById(id); };
-  var pill = function (s) { return '<span class="pill ' + esc(String(s).toLowerCase()) + '">' + esc(s) + '</span>'; };
+  const main = document.getElementById('mainContent');
+  const nf = new Intl.NumberFormat('en-NG');
+  let AUTHOR = null;
+  let currentView = 'overview';
+
+  const ICON = {
+    spark: `<svg class="ico-sm" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l1.6 5.4L19 9l-5.4 1.6L12 16l-1.6-5.4L5 9l5.4-1.6z"/></svg>`,
+    link: `<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 15l6-6"/><path d="M11 5l1-1a4 4 0 015.7 5.7l-2 2"/><path d="M13 19l-1 1a4 4 0 01-5.7-5.7l2-2"/></svg>`,
+    copy: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:14px;height:14px;"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>`,
+    check: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="width:14px;height:14px;"><path d="M20 6L9 17l-5-5"/></svg>`,
+    users: `<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><path d="M2.5 20a6.5 6.5 0 0113 0"/><path d="M16 9.3a3 3 0 010 5.4"/><path d="M18.5 20a5.5 5.5 0 00-2.8-4.8"/></svg>`,
+    cart: `<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1.4"/><circle cx="18" cy="21" r="1.4"/><path d="M2 3h2l2.6 12.4a2 2 0 002 1.6h8.8a2 2 0 002-1.6L22 7H6"/></svg>`,
+    trend: `<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 7-8"/><path d="M15 6h5v5"/></svg>`,
+    checkCircle: `<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8.5 12.5l2.3 2.3L16 9.6"/></svg>`,
+    user: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 20a8 8 0 0116 0"/></svg>`,
+    wallet: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="width:18px;height:18px;"><path d="M3 7a2 2 0 012-2h13a2 2 0 012 2v11a2 2 0 01-2 2H5a2 2 0 01-2-2V7z"/><path d="M16 12h4"/></svg>`,
+    bank: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="width:18px;height:18px;"><path d="M3 21h18"/><path d="M5 21V10M9.5 21V10M14.5 21V10M19 21V10"/><path d="M3 10l9-6 9 6"/></svg>`,
+    idcard: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="width:18px;height:18px;"><rect x="2.5" y="5" width="19" height="14" rx="2"/><circle cx="8.5" cy="12" r="2"/><path d="M13.5 10h5M13.5 14h3.5"/></svg>`
+  };
+
+  function escapeHtml(str) {
+    return String(str).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  }
+  function initials(name) {
+    if (!name) return null;
+    const parts = name.trim().split(/\s+/);
+    return ((parts[0][0] || '') + (parts[1] ? parts[1][0] : '')).toUpperCase();
+  }
+  // ── Sidebar ──
+  const sidebar = document.getElementById('sidebar');
+  const overlay = document.getElementById('sidebarOverlay');
+  function openSidebar() { sidebar.classList.add('open'); overlay.classList.add('open'); }
+  function closeSidebar() { sidebar.classList.remove('open'); overlay.classList.remove('open'); }
+  document.getElementById('menuBtn').addEventListener('click', openSidebar);
+  overlay.addEventListener('click', closeSidebar);
+
+  // ══ Product-affiliate dashboard ═════════════════════════════════════════
+  // Hash-routed views: #overview #products #products/<bookId> #analytics #sales #abandoned
+  //                    #wallet #payouts #upcoming #settings
+  const ssGet = (k) => { try { return sessionStorage.getItem(k); } catch (_) { return null; } };
+  const ssSet = (k, v) => { try { sessionStorage.setItem(k, v); } catch (_) {} };
+
+  const money = (n) => '₦' + nf.format(Math.round(Number(n) || 0));
+  const pct = (r) => (Math.round(Number(r) * 1000) / 10) + '%';
+  const safeUrl = (u) => (/^https?:\/\//i.test(u || '') ? u : '');
+  const fmtDate = (iso) => iso ? new Date(iso).toLocaleDateString('en-NG', { day: 'numeric', month: 'short', year: 'numeric' }) : '—';
+  const fmtDateTime = (iso) => iso ? new Date(iso).toLocaleString('en-NG', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) : '—';
+  const pillClass = (s) => String(s || '').toLowerCase().replace(/\s+/g, '-');
+  const pill = (s) => `<span class="pill ${pillClass(s)}">${escapeHtml(s)}</span>`;
+
 
   async function api(path, opts) {
     opts = opts || {};
-    var t = await MSBAuth.getIdToken();
-    var h = { Authorization: 'Bearer ' + t }; if (opts.body) h['Content-Type'] = 'application/json';
-    var r = await fetch(path, { method: opts.method || 'GET', headers: h, body: opts.body ? JSON.stringify(opts.body) : undefined });
-    var d = await r.json().catch(function () { return {}; });
-    if (!r.ok) { var e = new Error(d.error || 'Something went wrong. Please try again.'); e.status = r.status; e.data = d; throw e; }
-    return d;
+    const token = await window.MSBAuth.getIdToken();
+    const headers = { Authorization: `Bearer ${token}` };
+    if (opts.body) headers['Content-Type'] = 'application/json';
+    const res = await fetch(path, { method: opts.method || 'GET', headers, body: opts.body ? JSON.stringify(opts.body) : undefined });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      const e = new Error(data.error || 'Something went wrong. Please try again.'); e.status = res.status;
+      // The server is the source of truth: if it says suspended, reflect that immediately.
+      if (res.status === 403 && data.code === 'suspended' && AUTHOR && !isSuspended()) { AUTHOR.status = 'suspended'; setTimeout(route, 0); }
+      throw e;
+    }
+    return data;
   }
-  function flash(el, text, ok) { el.textContent = text; el.className = 'msg ' + (ok ? 'ok' : 'err'); }
-  async function act(btn, msgEl, fn, okText) {
-    var label = btn.textContent; btn.disabled = true; btn.textContent = 'Please wait…'; flash(msgEl, '', true);
-    try { var r = await fn(); if (okText) flash(msgEl, okText, true); return r; }
-    catch (e) { flash(msgEl, e.message, false); }
-    finally { btn.disabled = false; btn.textContent = label; }
+
+  function skeleton() {
+    main.innerHTML = `
+      <div class="sk-hero" aria-busy="true" aria-label="Loading">
+        <div class="sk sk-line" style="width:92px;height:12px"></div>
+        <div class="sk sk-line" style="width:80%;height:26px;margin-top:6px"></div>
+        <div class="sk sk-line" style="width:90%;margin-top:10px"></div>
+      </div>
+      <div class="sk" style="height:96px;border-radius:20px;margin:18px 22px 0"></div>
+      <div class="sk" style="height:140px;border-radius:20px;margin:14px 22px 0"></div>`;
   }
+  function showError(err, retry) {
+    main.innerHTML = `<div class="err-box">${escapeHtml(err && err.message ? err.message : 'Could not load this page.')}<br><button type="button" id="retryBtn">Try again</button></div>`;
+    document.getElementById('retryBtn').addEventListener('click', retry);
+  }
+  function hero(eyebrow, title, sub) {
+    return `<div class="ds-head"><h1>${escapeHtml(title)}</h1>${sub ? `<p>${sub}</p>` : ''}</div>`;
+  }
+  const empty = (msg) => `<div class="empty" style="margin:18px 22px 0">${msg}</div>`;
 
-  $('out').onclick = function () { MSBAuth.signOut().then(function () { location.href = '/'; }); };
-
-  MSBAuth.ready.then(function (user) {
-    if (!user) { MSBAuth.signIn(location.pathname); return; }
-    boot();
-  });
-
-  async function boot() {
+  // Guards against a slow response painting over a newer screen. Screens are cached (stale-while-revalidate):
+  // a screen you've seen (or that was prefetched after sign-in) paints instantly, then quietly refreshes.
+  const API_CACHE = {};
+  let renderToken = 0;
+  async function load(a, b, c) {
+    let key = null, fn = a, paint = b;
+    if (typeof a === 'string') { key = a; fn = b; paint = c; }
+    const my = ++renderToken;
+    const hit = key ? API_CACHE[key] : null;
+    const fresh = !!(hit && Date.now() - hit.at < 10 * 60 * 1000);
+    if (fresh) { try { paint(hit.data); decorate(); } catch (_) {} } else skeleton();
     try {
-      var d = await api('/api/publishing/me');
-      ME = d.author; TERMS = d.terms;
-      if (!ME) return renderJoin();
-      tabs.hidden = false; window.addEventListener('hashchange', route); route();
-    } catch (e) { main.innerHTML = '<div class="empty">' + esc(e.message) + '</div>'; }
+      const data = await fn();
+      if (key) API_CACHE[key] = { at: Date.now(), data };
+      if (my !== renderToken) return;
+      const typing = fresh && document.getElementById('dsQ') && document.getElementById('dsQ').value;
+      if (fresh && (typing || JSON.stringify(hit.data) === JSON.stringify(data))) return;   // nothing new / don't disturb a search
+      if (data && data.suspended && AUTHOR) AUTHOR.status = 'suspended';
+      paint(data);
+      decorate();
+    } catch (err) {
+      if (my !== renderToken || fresh) return;
+      showError(err, () => load(a, b, c));
+    }
   }
+
+  function hasBank() { const b = AUTHOR && AUTHOR.bank; return !!(b && b.accountNumber); }
+  // Persistent "add your bank details" banner above every screen except Payout Settings.
+  function updateBankNudge() {
+    let el = document.getElementById('bankNudge');
+    if (!el) {
+      el = document.createElement('div');
+      el.id = 'bankNudge';
+      el.className = 'bank-nudge';
+      el.innerHTML = '<div class="bn-txt"><b>Add your bank details to get paid</b><span>It takes a minute. Payouts go out every Monday once you reach the minimum.</span></div><button type="button" id="bankNudgeBtn">Add now</button>';
+      main.parentNode.insertBefore(el, main);
+      document.getElementById('bankNudgeBtn').addEventListener('click', () => go('#settings'));
+    }
+    el.classList.toggle('show', !!AUTHOR && !hasBank() && !isSuspended() && currentView !== 'settings');
+  }
+
+  // ══ MindShift Publishing — author dashboard (same shell as the affiliate dashboard) ═══════════
+  // Hash-routed: #overview #books #books/new #books/<id> #affiliate #affiliate/invite #sales #wallet #payouts #upcoming #settings
+  let TERMS = { royaltyPercent: 90, holdDays: 7 };
+  let CATS = null, BOOKS = null;
+  const ROY = () => TERMS.royaltyPercent || 90;
+  const bookStatus = (s) => ({ draft: 'Draft', review: 'In review', published: 'Published', unpublished: 'Unpublished' }[s] || 'Draft');
+  const isSuspended = () => !!(AUTHOR && (AUTHOR.status || 'active') !== 'active');
+  const SUPPORT_EMAIL = 'contact@mindshiftbooks.shop';
+  function decorate() {
+    if (!isSuspended() || document.getElementById('suspBanner')) return;
+    main.insertAdjacentHTML('afterbegin', `<div class="susp-banner" id="suspBanner" role="alert"><b>Your author account is suspended</b>
+      <p>Payouts are paused while it’s suspended. Your earnings history and balance are safe. <a href="mailto:${SUPPORT_EMAIL}?subject=Author%20account%20suspended">Contact support</a></p></div>`);
+  }
+  async function loadCats() { if (!CATS) CATS = (await api('/api/publishing/categories')).categories; return CATS; }
+  async function loadBooks() { BOOKS = (await api('/api/publishing/books')).books; return BOOKS; }
+  async function refreshMe() { const d = await api('/api/publishing/me'); AUTHOR = d.author; TERMS = d.terms || TERMS; return AUTHOR; }
+  const bust = (...keys) => keys.forEach(k => { delete API_CACHE[k]; });
+
+  function balanceNote(a) {
+    const min = a.minPayout || 5000, avail = a.availableBalance || 0, queued = a.queuedPayout || 0;
+    if (queued > 0) return `${money(queued)} is queued for payout.`;
+    if (avail >= min) return 'You’ve cleared the minimum — it will be paid out in the next Monday run.';
+    return `${money(Math.max(0, min - avail))} more to reach the ${money(min)} minimum payout.`;
+  }
+  const section = (title, rows, emptyMsg, link) => `
+    <div class="ds-sec"><span>${title}</span>${link ? `<a href="${link}" data-go="${link}">View all</a>` : ''}</div>
+    <div class="ds-stack">${rows.length ? rows.join('') : `<div class="ds-empty">${emptyMsg}</div>`}</div>`;
 
   // ── First visit: become an author ──
   function renderJoin() {
-    tabs.hidden = true;
-    main.innerHTML = '<h1>Become an author</h1><p class="sub">Tell us how your name should appear on your books.</p><div class="card">' +
-      '<label for="pn">Author / pen name</label><input id="pn" maxlength="60" autocomplete="name">' +
-      '<label for="ph">Phone number</label><input id="ph" type="tel" autocomplete="tel" placeholder="+234…">' +
-      '<div class="msg" id="jm"></div><button class="btn" id="jb" type="button" style="margin-top:6px">Continue</button></div>' +
-      '<p class="mut">You keep ' + TERMS.royaltyPercent + '% of every sale. Free to join.</p>';
-    $('jb').onclick = function () {
-      act($('jb'), $('jm'), async function () {
-        await api('/api/publishing/join', { method: 'POST', body: { penName: $('pn').value, phone: $('ph').value } });
-        await boot();
+    main.innerHTML = `
+      ${hero('Welcome', 'Become an author', `Publish your ebooks on MindShift. You keep ${ROY()}% of every sale.`)}
+      <div class="card" style="margin-top:20px;margin-bottom:40px">
+        <div class="field"><label for="jPen">Author / pen name</label><input id="jPen" maxlength="60" autocomplete="name" placeholder="The name readers will see"></div>
+        <div class="field"><label for="jPhone">Phone number</label><input id="jPhone" type="tel" autocomplete="tel" placeholder="e.g. 0801 234 5678"></div>
+        <div class="save-msg" id="jMsg"></div>
+        <button type="button" class="save-btn" id="jBtn">Continue</button>
+      </div>`;
+    document.getElementById('jBtn').addEventListener('click', async (e) => {
+      const btn = e.currentTarget, msg = document.getElementById('jMsg');
+      btn.disabled = true; btn.textContent = 'Please wait…'; msg.className = 'save-msg';
+      try {
+        await api('/api/publishing/join', { method: 'POST', body: { penName: document.getElementById('jPen').value, phone: document.getElementById('jPhone').value } });
+        location.reload();
+      } catch (err) { msg.textContent = err.message; msg.className = 'save-msg err'; btn.disabled = false; btn.textContent = 'Continue'; }
+    });
+  }
+
+  // ── Overview ──
+  function renderOverview() {
+    load('/api/publishing/overview', async () => {
+      const [me, e, books] = await Promise.all([api('/api/publishing/me'), api('/api/publishing/earnings'), api('/api/publishing/books')]);
+      return { author: me.author, terms: me.terms, e, books: books.books };
+    }, (o) => {
+      AUTHOR = o.author; TERMS = o.terms || TERMS;
+      const a = o.author, first = (a.penName || '').trim().split(/\s+/)[0] || 'there';
+      main.innerHTML = `
+        ${hero('Overview', `Welcome back, ${first}`, 'Here’s how your books are doing.')}
+        <div class="qa-row">
+          <a class="qa primary" href="#books/new" data-go="#books/new">Add a Book</a>
+          <a class="qa" href="#affiliate" data-go="#affiliate">Affiliate</a>
+          <a class="qa" href="#wallet" data-go="#wallet">Wallet</a>
+        </div>
+        <div class="metric-grid">
+          <div class="metric"><div class="v">${money(a.availableBalance)}</div><div class="l">Available Balance</div></div>
+          <div class="metric"><div class="v">${money(a.pendingRoyalty)}</div><div class="l">Pending Royalties</div></div>
+          <div class="metric"><div class="v">${money(a.totalEarned)}</div><div class="l">Total Earnings</div></div>
+          <div class="metric"><div class="v">${money(a.totalPaidOut)}</div><div class="l">Total Paid Out</div></div>
+          <div class="metric"><div class="v">${nf.format(a.sales)}</div><div class="l">Books Sold</div></div>
+          <div class="metric"><div class="v">${nf.format(o.books.length)}</div><div class="l">Your Books</div></div>
+        </div>
+        <div class="note" style="margin-top:10px">${escapeHtml(balanceNote(a))}</div>
+        ${section('Recent royalties', o.e.royalties.slice().sort((x, y) => dsDate(y.date) - dsDate(x.date)).slice(0, 5).map(r => dsRow(escapeHtml(r.book), fmtDate(r.date), money(r.royalty), pill(r.status))), 'No sales yet.', '#sales')}
+        ${section('Recent payouts', o.e.payouts.slice(0, 5).map(r => dsRow(money(r.amount), `${fmtDate(r.createdAt)} · ${escapeHtml(r.reference)}`, '', pill(r.status))), 'No payouts yet.', '#payouts')}
+        <div style="height:40px"></div>`;
+    });
+  }
+
+  // ── Books (categories = the general MindShift categories) ──
+  function renderBooks() {
+    load(async () => { await loadCats(); return { books: await loadBooks() }; }, (d) => {
+      dataScreen({
+        title: 'Books', file: 'books', sub: 'Your ebooks. Drafts stay private until MindShift publishes them.',
+        before: `<div class="qa-row"><a class="qa primary" href="#books/new" data-go="#books/new">Add a Book</a></div>`,
+        rows: d.books, placeholder: 'Search your books…',
+        statuses: ['Draft', 'In review', 'Published', 'Unpublished'], statusOf: r => bookStatus(r.status),
+        searchText: r => `${r.title} ${r.categoryLabel}`, empty: 'No books yet. Tap “Add a Book” to start.',
+        sorts: [
+          { k: 'az', label: 'Title A–Z', cmp: (a, b) => a.title.localeCompare(b.title) },
+          { k: 'sold', label: 'Most sold', cmp: (a, b) => b.sales - a.sales },
+          { k: 'high', label: 'Highest price', cmp: (a, b) => b.priceNGN - a.priceNGN }
+        ],
+        summary: (rs) => [['Books', nf.format(rs.length)], ['Published', nf.format(rs.filter(r => r.status === 'published').length)], ['Copies Sold', nf.format(rs.reduce((t, r) => t + r.sales, 0))], ['Drafts', nf.format(rs.filter(r => r.status === 'draft').length)]],
+        row: r => `<div class="pcard"><div class="pc-top">
+          ${safeUrl(r.coverUrl) ? `<img class="pc-cover" src="${escapeHtml(r.coverUrl)}" alt="" loading="lazy">` : `<div class="pc-cover"></div>`}
+          <div class="pc-info"><div class="pc-title">${escapeHtml(r.title)}</div><div class="pc-meta">${escapeHtml(r.categoryLabel)} · ${nf.format(r.sales)} sold</div><div class="pc-price">${money(r.priceNGN)}</div></div>
+          ${pill(bookStatus(r.status))}</div>
+          <div class="pc-earn"><span class="tag">You earn ${ROY()}%</span>${r.affiliateEnabled ? `<span class="tag">Affiliate ${r.affiliatePercent}%</span>` : ''}</div>
+          <button type="button" class="save-btn" data-edit="${escapeHtml(r.id)}">Edit details</button></div>`,
+        exportCols: [['Title', r => r.title], ['Category', r => r.categoryLabel], ['Price', r => r.priceNGN], ['Status', r => bookStatus(r.status)], ['Sold', r => r.sales]]
       });
+      document.getElementById('dsList').addEventListener('click', (e) => { const b = e.target.closest('[data-edit]'); if (b) go('#books/' + encodeURIComponent(b.dataset.edit)); });
+    });
+  }
+
+  async function renderBookForm(id) {
+    skeleton();
+    try { await Promise.all([loadCats(), loadBooks()]); } catch (err) { return showError(err, () => renderBookForm(id)); }
+    const b = id === 'new' ? null : BOOKS.find(x => x.id === id);
+    if (id !== 'new' && !b) { go('#books'); return; }
+    const st = { cat: b ? b.categoryCode : '', subs: b ? b.subcategories.slice() : [] };
+    main.innerHTML = `
+      ${hero('Books', b ? 'Edit book' : 'Add a book', 'Pick the category readers will find it under.')}
+      <div class="card" style="margin-top:20px;margin-bottom:40px">
+        <div class="field"><label for="bT">Title</label><input id="bT" maxlength="140" value="${escapeHtml(b ? b.title : '')}"></div>
+        <div class="field"><label for="bS">Subtitle (optional)</label><input id="bS" maxlength="200" value="${escapeHtml(b ? b.subtitle : '')}"></div>
+        <div class="field"><label for="bD">Description</label><textarea id="bD" maxlength="4000" rows="5">${escapeHtml(b ? b.description : '')}</textarea></div>
+        <div class="field"><label>Category</label><div class="chipset" id="bCats"></div></div>
+        <div class="field" id="bSubW"></div>
+        <div class="field"><label for="bP">Price (₦)</label><input id="bP" type="number" inputmode="numeric" min="500" value="${escapeHtml(b ? b.priceNGN : '')}"><div class="ds-s" id="bKeep" style="margin-top:6px"></div></div>
+        <div class="field"><label for="bC">Cover image link (https)</label><input id="bC" type="url" placeholder="https://…" value="${escapeHtml(b && b.coverUrl ? b.coverUrl : '')}"></div>
+        <div class="save-msg" id="bMsg"></div>
+        <button type="button" class="save-btn" id="bBtn">Save book</button>
+      </div>`;
+    const paint = () => {
+      document.getElementById('bCats').innerHTML = CATS.map(c => `<button type="button" class="chip ${c.code === st.cat ? 'on' : ''}" data-c="${c.code}">${c.emoji} ${escapeHtml(c.label)}</button>`).join('');
+      const cat = CATS.find(c => c.code === st.cat);
+      document.getElementById('bSubW').innerHTML = cat ? `<label>Topics (up to 3)</label><div class="chipset">${cat.sub.map(s => `<button type="button" class="chip ${st.subs.includes(s) ? 'on' : ''}" data-s="${escapeHtml(s)}">${escapeHtml(s)}</button>`).join('')}</div>` : '';
     };
-  }
-
-  async function refreshMe() { var d = await api('/api/publishing/me'); ME = d.author; TERMS = d.terms; }
-  async function loadBooks() { BOOKS = (await api('/api/publishing/books')).books; return BOOKS; }
-  async function loadCats() { if (!CATS) CATS = (await api('/api/publishing/categories')).categories; return CATS; }
-
-  function route() {
-    var v = (location.hash || '#books').slice(1).split('/')[0];
-    if (['books', 'affiliate', 'earnings', 'payout'].indexOf(v) < 0) v = 'books';
-    [].forEach.call(tabs.querySelectorAll('.tab'), function (a) { a.classList.toggle('on', a.dataset.v === v); });
-    main.innerHTML = '<div class="empty">Loading…</div>';
-    ({ books: viewBooks, affiliate: viewAffiliate, earnings: viewEarnings, payout: viewPayout })[v]().catch(function (e) { main.innerHTML = '<div class="empty">' + esc(e.message) + '</div>'; });
-  }
-
-  // ── Books (categories = the general MindShift Books categories) ──
-  async function viewBooks() {
-    await Promise.all([loadBooks(), loadCats()]);
-    main.innerHTML = '<div class="row"><div><h1>Your books</h1><p class="sub">Drafts are private until MindShift publishes them.</p></div><button class="btn sm" id="nb" type="button">New book</button></div><div id="bl"></div>';
-    $('bl').innerHTML = BOOKS.length ? BOOKS.map(function (b) {
-      return '<div class="card"><div class="row"><div><h3>' + esc(b.title) + '</h3><div class="mut">' + esc(b.categoryLabel) + ' · ' + money(b.priceNGN) + ' · ' + b.sales + ' sold</div></div>' + pill(b.status === 'review' ? 'In review' : b.status.charAt(0).toUpperCase() + b.status.slice(1)) + '</div>' +
-        '<button class="btn g sm" data-edit="' + esc(b.id) + '" type="button" style="margin-top:10px">Edit details</button></div>';
-    }).join('') : '<div class="empty">No books yet. Add your first one.</div>';
-    $('nb').onclick = function () { bookForm(null); };
-    [].forEach.call(main.querySelectorAll('[data-edit]'), function (b) { b.onclick = function () { bookForm(BOOKS.find(function (x) { return x.id === b.dataset.edit; })); }; });
-  }
-
-  function bookForm(b) {
-    var st = { cat: b ? b.categoryCode : '', subs: b ? b.subcategories.slice() : [] };
-    main.innerHTML = '<a class="mut" href="#books">← Your books</a><h1 style="margin-top:8px">' + (b ? 'Edit book' : 'New book') + '</h1><div class="card">' +
-      '<label for="t">Title</label><input id="t" maxlength="140" value="' + esc(b && b.title) + '">' +
-      '<label for="s">Subtitle (optional)</label><input id="s" maxlength="200" value="' + esc(b && b.subtitle) + '">' +
-      '<label for="d">Description</label><textarea id="d" maxlength="4000">' + esc(b && b.description) + '</textarea>' +
-      '<label>Category</label><div class="cats" id="cats"></div><div id="subw"></div>' +
-      '<label for="p">Price (₦)</label><input id="p" type="number" inputmode="numeric" min="500" value="' + esc(b && b.priceNGN) + '">' +
-      '<div class="mut" id="keep" style="margin-top:6px"></div>' +
-      '<label for="c">Cover image link (https)</label><input id="c" type="url" placeholder="https://…" value="' + esc(b && b.coverUrl) + '">' +
-      '<div class="msg" id="fm"></div><button class="btn" id="fb" type="button" style="margin-top:6px">Save book</button></div>';
-    function paint() {
-      $('cats').innerHTML = CATS.map(function (c) { return '<button type="button" class="cat ' + (c.code === st.cat ? 'on' : '') + '" data-c="' + c.code + '"><span>' + c.emoji + '</span>' + esc(c.label) + '</button>'; }).join('');
-      var cat = CATS.find(function (c) { return c.code === st.cat; });
-      $('subw').innerHTML = cat ? '<label>Topics (up to 3)</label><div class="chips">' + cat.sub.map(function (s) { return '<button type="button" class="chip ' + (st.subs.indexOf(s) >= 0 ? 'on' : '') + '" data-s="' + esc(s) + '">' + esc(s) + '</button>'; }).join('') + '</div>' : '';
-      [].forEach.call($('cats').querySelectorAll('.cat'), function (x) { x.onclick = function () { if (st.cat !== x.dataset.c) { st.cat = x.dataset.c; st.subs = []; } paint(); }; });
-      [].forEach.call($('subw').querySelectorAll('.chip'), function (x) { x.onclick = function () { var i = st.subs.indexOf(x.dataset.s); if (i >= 0) st.subs.splice(i, 1); else if (st.subs.length < 3) st.subs.push(x.dataset.s); paint(); }; });
-    }
-    function keep() { var p = Number($('p').value); $('keep').textContent = p >= 500 ? 'You earn about ' + money(p * TERMS.royaltyPercent / 100) + ' per sale (' + TERMS.royaltyPercent + '%).' : ''; }
-    paint(); keep(); $('p').oninput = keep;
-    $('fb').onclick = function () {
-      act($('fb'), $('fm'), async function () {
-        var body = { title: $('t').value, subtitle: $('s').value, description: $('d').value, categoryCode: st.cat, subcategories: st.subs, priceNGN: $('p').value, coverUrl: $('c').value };
-        await api(b ? '/api/publishing/books/' + encodeURIComponent(b.id) : '/api/publishing/books', { method: b ? 'PUT' : 'POST', body: body });
-        location.hash = '#books'; route();
-      });
-    };
+    const keep = () => { const p = Number(document.getElementById('bP').value); document.getElementById('bKeep').textContent = p >= 500 ? `You earn about ${money(p * ROY() / 100)} per sale (${ROY()}%).` : ''; };
+    paint(); keep();
+    document.getElementById('bP').addEventListener('input', keep);
+    main.addEventListener('click', function h(e) {
+      if (!document.getElementById('bCats')) { main.removeEventListener('click', h); return; }
+      const c = e.target.closest('[data-c]'), s = e.target.closest('[data-s]');
+      if (c) { if (st.cat !== c.dataset.c) { st.cat = c.dataset.c; st.subs = []; } paint(); }
+      if (s) { const i = st.subs.indexOf(s.dataset.s); if (i >= 0) st.subs.splice(i, 1); else if (st.subs.length < 3) st.subs.push(s.dataset.s); paint(); }
+    });
+    document.getElementById('bBtn').addEventListener('click', async (e) => {
+      const btn = e.currentTarget, msg = document.getElementById('bMsg');
+      btn.disabled = true; btn.textContent = 'Saving…'; msg.className = 'save-msg';
+      try {
+        await api(b ? '/api/publishing/books/' + encodeURIComponent(b.id) : '/api/publishing/books', { method: b ? 'PUT' : 'POST', body: {
+          title: document.getElementById('bT').value, subtitle: document.getElementById('bS').value, description: document.getElementById('bD').value,
+          categoryCode: st.cat, subcategories: st.subs, priceNGN: document.getElementById('bP').value, coverUrl: document.getElementById('bC').value } });
+        bust('/api/publishing/overview'); go('#books');
+      } catch (err) { msg.textContent = err.message; msg.className = 'save-msg err'; btn.disabled = false; btn.textContent = 'Save book'; }
+    });
   }
 
   // ── Affiliate: two ways ──
-  async function viewAffiliate() {
-    var r = await Promise.all([loadBooks(), api('/api/publishing/affiliate/invites')]);
-    var invites = r[1].invites, max = TERMS.royaltyPercent;
-    var html = '<h1>Affiliate</h1><p class="sub">Let other people sell your book and pay them a commission. It comes out of your ' + max + '% share, so you only pay when a sale happens.</p>';
-    html += '<div class="note"><b>Two ways.</b> Open a book to every affiliate, or invite one person on their own terms. Neither works until the book is published.</div>';
-    html += '<h3 style="margin:6px 0 8px">1 · Open to all affiliates</h3>';
-    html += BOOKS.length ? BOOKS.map(function (b) {
-      return '<div class="card" data-b="' + esc(b.id) + '"><div class="row"><div><h3>' + esc(b.title) + '</h3><div class="mut">' + money(b.priceNGN) + ' · ' + pill(b.status) + '</div></div>' +
-        '<label class="sw" style="margin:0"><input type="checkbox" data-on ' + (b.affiliateEnabled ? 'checked' : '') + '> On</label></div>' +
-        '<div data-cfg ' + (b.affiliateEnabled ? '' : 'hidden') + '><label>Commission you give (1–' + max + '%)</label><input type="number" min="1" max="' + max + '" step="0.5" data-pct value="' + esc(b.affiliatePercent) + '">' +
-        '<div class="mut" data-keep style="margin-top:5px"></div></div>' +
-        '<div class="msg" data-m></div><button class="btn sm" type="button" data-save style="margin-top:4px">Save</button></div>';
-    }).join('') : '<div class="empty">Add a book first.</div>';
-    html += '<h3 style="margin:22px 0 8px">2 · Invite one affiliate</h3><div class="card">' +
-      '<label for="ib">Book</label><select id="ib">' + BOOKS.map(function (b) { return '<option value="' + esc(b.id) + '">' + esc(b.title) + '</option>'; }).join('') + '</select>' +
-      '<label for="ie">Affiliate\u2019s email address</label><input id="ie" type="email" autocapitalize="off" placeholder="name@example.com">' +
-      '<label for="ip">Commission (1–' + max + '%)</label><input id="ip" type="number" min="1" max="' + max + '" step="0.5">' +
-      '<div class="mut" style="margin-top:8px">We don\u2019t email them. The invitation appears on the <b>Products</b> page of their affiliate dashboard (affiliate.mindshiftbooks.shop) when they\u2019re signed in with this email, and they accept it there.</div>' +
-      '<div class="msg" id="im"></div><button class="btn" id="ibtn" type="button" style="margin-top:6px"' + (BOOKS.length ? '' : ' disabled') + '>Send invitation</button></div>';
-    html += '<div id="il"></div>';
-    main.innerHTML = html;
-    [].forEach.call(main.querySelectorAll('[data-b]'), function (card) {
-      var b = BOOKS.find(function (x) { return x.id === card.dataset.b; });
-      var on = card.querySelector('[data-on]'), cfg = card.querySelector('[data-cfg]'), pct = card.querySelector('[data-pct]'), keep = card.querySelector('[data-keep]');
-      function k() { var p = Number(pct.value); keep.textContent = p >= 1 ? 'Per sale: affiliate ≈ ' + money(b.priceNGN * p / 100) + ' · you keep ≈ ' + money(b.priceNGN * (max - p) / 100) : ''; }
-      on.onchange = function () { cfg.hidden = !on.checked; }; pct.oninput = k; k();
-      card.querySelector('[data-save]').onclick = function (e) {
-        act(e.currentTarget, card.querySelector('[data-m]'), async function () {
-          await api('/api/publishing/books/' + encodeURIComponent(b.id) + '/affiliate', { method: 'PUT', body: { enabled: on.checked, commissionPercent: pct.value } });
-          b.affiliateEnabled = on.checked;
-        }, 'Saved.');
+  function affTabs(active) {
+    return `<div class="tabs"><a href="#affiliate" data-go="#affiliate" class="${active === 'open' ? 'on' : ''}">Open to all</a><a href="#affiliate/invite" data-go="#affiliate/invite" class="${active === 'invite' ? 'on' : ''}">Invite someone</a></div>`;
+  }
+  function renderAffiliate(arg) {
+    const tab = arg === 'invite' ? 'invite' : 'open';
+    load(async () => { const [books, inv] = await Promise.all([loadBooks(), api('/api/publishing/affiliate/invites')]); return { books, invites: inv.invites }; }, (d) => {
+      const max = ROY();
+      if (tab === 'open') {
+        main.innerHTML = `${affTabs('open')}
+          ${hero('Affiliate', 'Open a book to all affiliates', `Switch a book on and set the commission you give. It comes out of your ${max}% share, so you only pay when a sale happens.`)}
+          <div class="note" style="margin:12px 22px 0">Books only earn affiliates money once they are published.</div>
+          ${d.books.length ? d.books.map(b => `
+          <div class="card" style="margin-top:14px" data-b="${escapeHtml(b.id)}">
+            <div class="card-title">${escapeHtml(b.title)}</div>
+            <div class="ds-s" style="margin:-8px 0 12px">${money(b.priceNGN)} · ${pill(bookStatus(b.status))}</div>
+            <div class="field"><label>Affiliate program</label><div class="chipset"><button type="button" class="chip ${b.affiliateEnabled ? '' : 'on'}" data-sw="0">Off</button><button type="button" class="chip ${b.affiliateEnabled ? 'on' : ''}" data-sw="1">On</button></div></div>
+            <div class="field" data-cfg ${b.affiliateEnabled ? '' : 'hidden'}><label>Commission you give (1–${max}%)</label><input type="number" min="1" max="${max}" step="0.5" inputmode="decimal" data-pct value="${b.affiliatePercent == null ? '' : b.affiliatePercent}"><div class="ds-s" data-keep style="margin-top:6px"></div></div>
+            <div class="save-msg" data-m></div>
+            <button type="button" class="save-btn" data-save>Save</button>
+          </div>`).join('') : empty('Add a book first, then come back to set up affiliates.')}
+          <div style="height:40px"></div>`;
+        main.querySelectorAll('[data-b]').forEach(card => {
+          const b = d.books.find(x => x.id === card.dataset.b);
+          let on = !!b.affiliateEnabled;
+          const cfg = card.querySelector('[data-cfg]'), pct = card.querySelector('[data-pct]'), keep = card.querySelector('[data-keep]');
+          const k = () => { const p = Number(pct.value); keep.textContent = p >= 1 ? `Per sale: affiliate ≈ ${money(b.priceNGN * p / 100)} · you keep ≈ ${money(b.priceNGN * (max - p) / 100)}` : ''; };
+          pct.addEventListener('input', k); k();
+          card.querySelectorAll('[data-sw]').forEach(c => c.addEventListener('click', () => {
+            on = c.dataset.sw === '1'; cfg.hidden = !on;
+            card.querySelectorAll('[data-sw]').forEach(x => x.classList.toggle('on', (x.dataset.sw === '1') === on));
+          }));
+          card.querySelector('[data-save]').addEventListener('click', async (e) => {
+            const btn = e.currentTarget, msg = card.querySelector('[data-m]');
+            btn.disabled = true; btn.textContent = 'Saving…'; msg.className = 'save-msg';
+            try {
+              await api('/api/publishing/books/' + encodeURIComponent(b.id) + '/affiliate', { method: 'PUT', body: { enabled: on, commissionPercent: pct.value } });
+              b.affiliateEnabled = on; if (on) b.affiliatePercent = Number(pct.value); msg.textContent = 'Saved.'; msg.className = 'save-msg ok';
+            } catch (err) { msg.textContent = err.message; msg.className = 'save-msg err'; }
+            btn.disabled = false; btn.textContent = 'Save';
+          });
+        });
+        return;
+      }
+      // Invite one affiliate — no email is sent; it shows on their Products page.
+      let invites = d.invites.slice();
+      main.innerHTML = `${affTabs('invite')}
+        ${hero('Affiliate', 'Invite one affiliate', 'Give a specific person their own commission on one of your books.')}
+        <div class="card" style="margin-top:20px">
+          <div class="field"><label for="iB">Book</label><select id="iB">${d.books.map(b => `<option value="${escapeHtml(b.id)}">${escapeHtml(b.title)}</option>`).join('')}</select></div>
+          <div class="field"><label for="iE">Affiliate’s email address</label><input id="iE" type="email" autocapitalize="off" autocomplete="off" placeholder="name@example.com"></div>
+          <div class="field"><label for="iP">Commission (1–${max}%)</label><input id="iP" type="number" min="1" max="${max}" step="0.5" inputmode="decimal"></div>
+          <div class="ds-s" style="margin-bottom:12px">We don’t send an email. The invitation shows on the <b>Products</b> page of their affiliate dashboard when they’re signed in with this email, and they accept it there.</div>
+          <div class="save-msg" id="iMsg"></div>
+          <button type="button" class="save-btn" id="iBtn" ${d.books.length ? '' : 'disabled'}>Send invitation</button>
+        </div>
+        <div id="iList"></div><div style="height:40px"></div>`;
+      const paintInv = () => {
+        document.getElementById('iList').innerHTML = section('Invitations', invites.map(i => dsRow(escapeHtml(i.email), `${escapeHtml(i.bookTitle)} · ${i.commissionPercent}%`, fmtDate(i.createdAt), pill(i.status[0].toUpperCase() + i.status.slice(1)),
+          `<button type="button" class="ds-btn" data-rv="${escapeHtml(i.id)}">Revoke</button>`)), 'No invitations yet.');
       };
+      paintInv();
+      document.getElementById('iList').addEventListener('click', async (e) => {
+        const x = e.target.closest('[data-rv]'); if (!x) return;
+        x.disabled = true;
+        try { await api('/api/publishing/affiliate/invites/' + encodeURIComponent(x.dataset.rv) + '/revoke', { method: 'POST' }); invites = invites.filter(i => i.id !== x.dataset.rv); paintInv(); }
+        catch (err) { x.disabled = false; alert(err.message); }
+      });
+      document.getElementById('iBtn').addEventListener('click', async (e) => {
+        const btn = e.currentTarget, msg = document.getElementById('iMsg');
+        btn.disabled = true; btn.textContent = 'Please wait…'; msg.className = 'save-msg';
+        try {
+          await api('/api/publishing/affiliate/invites', { method: 'POST', body: { bookId: document.getElementById('iB').value, email: document.getElementById('iE').value, commissionPercent: document.getElementById('iP').value } });
+          invites = (await api('/api/publishing/affiliate/invites')).invites; document.getElementById('iE').value = ''; paintInv();
+          msg.textContent = 'Invitation created. It will show on their Products page.'; msg.className = 'save-msg ok';
+        } catch (err) { msg.textContent = err.message; msg.className = 'save-msg err'; }
+        btn.disabled = false; btn.textContent = 'Send invitation';
+      });
     });
-    function paintInvites() {
-      $('il').innerHTML = invites.length ? '<h3 style="margin:22px 0 8px">Invitations</h3><div class="card">' + invites.map(function (i) {
-        return '<div class="li"><div class="row"><div><b>' + esc(i.email) + '</b><div class="mut">' + esc(i.bookTitle) + ' · ' + i.commissionPercent + '% · ' + fdate(i.createdAt) + '</div></div>' + pill(i.status[0].toUpperCase() + i.status.slice(1)) + '</div>' +
-          (i.status === 'pending' || i.status === 'accepted' ? '<button class="btn red sm" data-rv="' + esc(i.id) + '" type="button" style="margin-top:8px">Revoke</button>' : '') + '</div>';
-      }).join('') + '</div>' : '';
-      [].forEach.call($('il').querySelectorAll('[data-rv]'), function (x) {
-        x.onclick = async function () { x.disabled = true; try { await api('/api/publishing/affiliate/invites/' + encodeURIComponent(x.dataset.rv) + '/revoke', { method: 'POST' }); invites = invites.filter(function (i) { return i.id !== x.dataset.rv; }); paintInvites(); } catch (e) { x.disabled = false; alert(e.message); } };
+  }
+
+  // ── Sales (royalties) ──
+  function renderSales() {
+    load('/api/publishing/earnings', () => api('/api/publishing/earnings'), (e) => {
+      dataScreen({
+        title: 'Sales', file: 'royalties', sub: 'Every sale of your books and the royalty you earned.',
+        rows: e.royalties, placeholder: 'Search book…', range: true,
+        statuses: ['Pending', 'Confirmed', 'Refunded', 'Cancelled'], statusOf: r => r.status,
+        dateOf: r => r.date, searchText: r => r.book, empty: 'No sales yet. They’ll show up here as readers buy your books.',
+        sorts: [
+          { k: 'new', label: 'Newest first', cmp: (a, b) => dsDate(b.date) - dsDate(a.date) },
+          { k: 'old', label: 'Oldest first', cmp: (a, b) => dsDate(a.date) - dsDate(b.date) },
+          { k: 'high', label: 'Highest royalty', cmp: (a, b) => b.royalty - a.royalty }
+        ],
+        summary: (rs) => [['Sales', nf.format(rs.length)], ['Royalties', money(rs.filter(r => r.status !== 'Refunded' && r.status !== 'Cancelled').reduce((t, r) => t + r.royalty, 0))],
+          ['Confirmed', money(rs.filter(r => r.status === 'Confirmed').reduce((t, r) => t + r.royalty, 0))], ['Pending', money(rs.filter(r => r.status === 'Pending').reduce((t, r) => t + r.royalty, 0))]],
+        row: r => dsRow(escapeHtml(r.book), `${fmtDate(r.date)} · sale ${money(r.saleAmount)}`, money(r.royalty), pill(r.status), r.affiliateCommission ? `Affiliate commission −${money(r.affiliateCommission)}` : ''),
+        exportCols: [['Date', r => r.date], ['Book', r => r.book], ['Sale', r => r.saleAmount], ['Affiliate commission', r => r.affiliateCommission], ['Royalty', r => r.royalty], ['Status', r => r.status]]
+      });
+    });
+  }
+
+  // ── Wallet / Payouts / Upcoming ──
+  function renderWallet() {
+    load('/api/publishing/me', () => api('/api/publishing/me'), (d) => {
+      AUTHOR = d.author; TERMS = d.terms || TERMS;
+      const w = d.author, progress = Math.round(Math.min(1, w.availableBalance / w.minPayout) * 100);
+      const payNote = isSuspended() ? 'Payouts are paused while your account is suspended.'
+        : !hasBank() ? 'Add your bank details in Payout Settings so we can pay you.'
+        : w.queuedPayout > 0 ? `${money(w.queuedPayout)} is queued and will be sent to your bank account.`
+        : w.availableBalance >= w.minPayout ? `You’ve reached the minimum — ${money(w.availableBalance)} will be paid to your bank account on ${fmtDate(w.nextPayoutDate + 'T00:00:00Z')}.`
+        : `Payouts are sent automatically every Monday once you reach ${money(w.minPayout)}. ${money(w.remainingToMinimum)} to go.`;
+      main.innerHTML = `
+        ${hero('Wallet', 'Your earnings', `Royalties become available ${TERMS.holdDays != null ? TERMS.holdDays : 7} days after a sale. Payouts go out every Monday.`)}
+        <div class="metric-grid">
+          <div class="metric"><div class="v">${money(w.availableBalance)}</div><div class="l">Available Balance</div></div>
+          <div class="metric"><div class="v">${money(w.pendingRoyalty)}</div><div class="l">Pending Royalties</div></div>
+          <div class="metric"><div class="v">${money(w.totalEarned)}</div><div class="l">Total Earned</div></div>
+          <div class="metric"><div class="v">${money(w.totalPaidOut)}</div><div class="l">Total Paid Out</div></div>
+        </div>
+        <div class="ds-prog"><div class="ds-prog-top"><span>Progress to ${money(w.minPayout)} minimum</span><b>${progress}%</b></div>
+          <div class="prog" style="margin-top:8px"><i style="width:${progress}%"></i></div>
+          <div class="ds-s" style="margin-top:8px">${escapeHtml(payNote)}</div></div>
+        <div class="ds-bar" style="margin-bottom:40px">
+          <a class="ds-btn" href="#payouts" data-go="#payouts">Payouts</a>
+          <a class="ds-btn" href="#upcoming" data-go="#upcoming">Upcoming Payout</a>
+          <a class="ds-btn" href="#settings" data-go="#settings">Payout Settings</a>
+        </div>`;
+    });
+  }
+  function renderPayouts() {
+    load('/api/publishing/earnings', () => api('/api/publishing/earnings'), (e) => {
+      dataScreen({
+        title: 'Payouts', file: 'payouts', sub: 'Every payout sent, or on its way, to your bank account.',
+        rows: e.payouts, placeholder: 'Search reference…',
+        statuses: ['Processing', 'Completed', 'Failed', 'Reversed'], statusOf: r => r.status,
+        dateOf: r => r.paidAt || r.createdAt, searchText: r => r.reference,
+        empty: 'No payouts yet. They’ll appear here once you reach the minimum.',
+        sorts: [
+          { k: 'new', label: 'Newest first', cmp: (a, b) => dsDate(b.paidAt || b.createdAt) - dsDate(a.paidAt || a.createdAt) },
+          { k: 'old', label: 'Oldest first', cmp: (a, b) => dsDate(a.paidAt || a.createdAt) - dsDate(b.paidAt || b.createdAt) },
+          { k: 'high', label: 'Highest amount', cmp: (a, b) => b.amount - a.amount }
+        ],
+        summary: (rs) => {
+          const paid = rs.filter(r => r.status === 'Completed');
+          const last = paid.slice().sort((a, b) => dsDate(b.paidAt || b.createdAt) - dsDate(a.paidAt || a.createdAt))[0];
+          return [['Total Paid Out', money(paid.reduce((t, r) => t + r.amount, 0))], ['Processing', money(rs.filter(r => r.status === 'Processing').reduce((t, r) => t + r.amount, 0))],
+                  ['No. of Payouts', nf.format(rs.length)], ['Last Payout', last ? fmtDate(last.paidAt || last.createdAt) : '—']];
+        },
+        row: r => dsRow(money(r.amount), `${fmtDate(r.paidAt || r.createdAt)} · Bank transfer`, escapeHtml(r.reference), pill(r.status)),
+        exportCols: [['Date', r => r.paidAt || r.createdAt], ['Reference', r => r.reference], ['Amount', r => r.amount], ['Status', r => r.status]]
+      });
+    });
+  }
+  function renderUpcoming() {
+    load(async () => { const [me, e] = await Promise.all([api('/api/publishing/me'), api('/api/publishing/earnings')]); return { a: me.author, e }; }, (d) => {
+      const a = d.a, items = d.e.royalties.filter(r => r.status === 'Pending');
+      const progress = Math.min(1, a.availableBalance / a.minPayout);
+      const before = `<div class="ds-prog"><div class="ds-prog-top"><span>Progress to ${money(a.minPayout)} minimum</span><b>${Math.round(progress * 100)}%</b></div>
+        <div class="prog" style="margin-top:8px"><i style="width:${Math.round(progress * 100)}%"></i></div>
+        <div class="ds-s" style="margin-top:8px">${a.remainingToMinimum > 0 ? `${money(a.remainingToMinimum)} more to go. Payouts are sent automatically every Monday.` : 'You’ve reached the minimum — it will be paid out on the next Monday run.'}</div></div>`;
+      dataScreen({
+        title: 'Upcoming Payout', file: 'pending-royalties', sub: 'What’s waiting to be paid out.', before,
+        rows: items, placeholder: 'Search book…', dateOf: r => r.availableOn, searchText: r => r.book, empty: 'Nothing waiting to be paid out.',
+        sorts: [
+          { k: 'soon', label: 'Confirms soonest', cmp: (x, y) => dsDate(x.availableOn) - dsDate(y.availableOn) },
+          { k: 'late', label: 'Confirms latest', cmp: (x, y) => dsDate(y.availableOn) - dsDate(x.availableOn) },
+          { k: 'high', label: 'Highest amount', cmp: (x, y) => y.royalty - x.royalty }
+        ],
+        summary: () => [['Next Payout', money(a.availableBalance >= a.minPayout ? a.availableBalance : 0)], ['Payout Date', fmtDate(a.nextPayoutDate + 'T00:00:00Z')],
+                        ['Confirmed (Available)', money(a.availableBalance)], ['Pending Royalties', money(a.pendingRoyalty)]],
+        row: r => dsRow(escapeHtml(r.book), `Confirms around ${fmtDate(r.availableOn)}`, money(r.royalty), pill('Pending')),
+        exportCols: [['Book', r => r.book], ['Amount', r => r.royalty], ['Confirms around', r => r.availableOn]]
+      });
+    });
+  }
+
+  // ── Router ──
+  const VIEWS = ['overview', 'books', 'affiliate', 'sales', 'wallet', 'payouts', 'upcoming', 'settings'];
+  function parseHash() {
+    const parts = (location.hash || '').replace(/^#/, '').split('/');
+    return { view: VIEWS.includes(parts[0]) ? parts[0] : 'overview', arg: parts[1] ? decodeURIComponent(parts[1]) : null };
+  }
+  function route() {
+    if (!AUTHOR) return;
+    const { view, arg } = parseHash();
+    currentView = view;
+    updateBankNudge();
+    document.querySelectorAll('.nav-item[data-view]').forEach(b => b.classList.toggle('active', b.dataset.view === view));
+    closeSidebar();
+    window.scrollTo(0, 0);
+    if (view === 'overview') return renderOverview();
+    if (view === 'books') return arg ? renderBookForm(arg) : renderBooks();
+    if (view === 'affiliate') return renderAffiliate(arg);
+    if (view === 'sales') return renderSales();
+    if (view === 'wallet') return renderWallet();
+    if (view === 'payouts') return renderPayouts();
+    if (view === 'upcoming') return renderUpcoming();
+    return renderSettingsView();
+  }
+  function go(hash) { if (location.hash === hash) route(); else location.hash = hash; }
+  window.addEventListener('hashchange', route);
+  document.addEventListener('click', (e) => {
+    const t = e.target.closest('[data-go]');
+    if (!t) return;
+    e.preventDefault();
+    go(t.getAttribute('data-go'));
+  });
+
+  const DS_ICON = {
+    search: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>',
+    filter: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>',
+    dl: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg>',
+    cal: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>'
+  };
+  function downloadCsv(filename, header, rows) {
+    const q = (v) => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
+    const csv = '\ufeff' + [header].concat(rows).map(r => r.map(q).join(',')).join('\r\n');
+    const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+    const a = document.createElement('a'); a.href = url; a.download = filename;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 2000);
+  }
+  const RANGES = [['7', 'Last 7 days'], ['30', 'Last 30 days'], ['90', 'Last 90 days'], ['all', 'All time']];
+
+  function dataScreen(cfg) {
+    const st = { q: '', status: 'all', sort: cfg.sorts[0].k, range: cfg.range ? '30' : 'all' };
+    main.innerHTML = `
+      ${cfg.tabs || ''}
+      <div class="ds-head"><h1>${escapeHtml(cfg.title)}</h1><p>${cfg.sub}</p></div>
+      ${cfg.range ? `<div class="ds-range"><span>${DS_ICON.cal}</span><select id="dsRange">${RANGES.map(r => `<option value="${r[0]}" ${r[0] === st.range ? 'selected' : ''}>${r[1]}</option>`).join('')}</select></div>` : ''}
+      ${cfg.before || ''}
+      ${cfg.summary ? '<div class="ds-sum" id="dsSum"></div>' : ''}
+      <label class="ds-search">${DS_ICON.search}<input id="dsQ" type="search" placeholder="${escapeHtml(cfg.placeholder)}" autocomplete="off"></label>
+      <div class="ds-bar">
+        ${cfg.statuses ? `<button type="button" class="ds-btn" id="dsFilterBtn">Filters ${DS_ICON.filter}</button>` : ''}
+        ${cfg.exportCols ? `<button type="button" class="ds-btn dark" id="dsExport">${DS_ICON.dl} Export</button>` : ''}
+        <select class="ds-btn ds-sort" id="dsSort" aria-label="Sort by">${cfg.sorts.map(s => `<option value="${s.k}">${s.label}</option>`).join('')}</select>
+      </div>
+      ${cfg.statuses ? `<div class="ds-filters" id="dsFilters" hidden>${['all'].concat(cfg.statuses).map(s => `<button type="button" class="chip ${s === 'all' ? 'on' : ''}" data-s="${escapeHtml(s)}">${s === 'all' ? 'All' : escapeHtml(s)}</button>`).join('')}</div>` : ''}
+      <div class="ds-count" id="dsCount"></div>
+      <div id="dsList"></div>
+      ${cfg.after || ''}
+      <div style="height:40px"></div>`;
+
+    const $ = (id) => document.getElementById(id);
+    function view() {
+      let rows = cfg.rows.slice();
+      if (cfg.range && st.range !== 'all' && cfg.dateOf) {
+        const cutoff = Date.now() - Number(st.range) * 86400000;
+        rows = rows.filter(r => new Date(cfg.dateOf(r)).getTime() >= cutoff);
+      }
+      const inRange = rows;
+      if (st.status !== 'all') rows = rows.filter(r => cfg.statusOf(r) === st.status);
+      const q = st.q.trim().toLowerCase();
+      if (q) rows = rows.filter(r => cfg.searchText(r).toLowerCase().includes(q));
+      const s = cfg.sorts.find(x => x.k === st.sort) || cfg.sorts[0];
+      rows.sort(s.cmp);
+      return { rows, inRange };
+    }
+    function paint() {
+      const { rows, inRange } = view();
+      if (cfg.summary) $('dsSum').innerHTML = cfg.summary(inRange).map(c => `<div class="ds-cell"><div class="ds-lbl">${escapeHtml(c[0])}</div><div class="ds-val">${c[1]}</div></div>`).join('');
+      $('dsCount').textContent = `${rows.length} Result${rows.length === 1 ? '' : 's'}`;
+      $('dsList').innerHTML = rows.length ? rows.map(cfg.row).join('') : `<div class="ds-empty">${st.q || st.status !== 'all' ? 'Nothing matches your search or filters.' : cfg.empty}</div>`;
+    }
+    $('dsQ').addEventListener('input', (e) => { st.q = e.target.value; paint(); });
+    $('dsSort').addEventListener('change', (e) => { st.sort = e.target.value; paint(); });
+    if (cfg.range) $('dsRange').addEventListener('change', (e) => { st.range = e.target.value; paint(); });
+    if (cfg.statuses) {
+      $('dsFilterBtn').addEventListener('click', () => { const f = $('dsFilters'); f.hidden = !f.hidden; });
+      $('dsFilters').addEventListener('click', (e) => {
+        const b = e.target.closest('[data-s]'); if (!b) return;
+        st.status = b.dataset.s;
+        $('dsFilters').querySelectorAll('.chip').forEach(c => c.classList.toggle('on', c === b));
+        paint();
       });
     }
-    paintInvites();
-    $('ibtn').onclick = function () {
-      act($('ibtn'), $('im'), async function () {
-        await api('/api/publishing/affiliate/invites', { method: 'POST', body: { bookId: $('ib').value, email: $('ie').value, commissionPercent: $('ip').value } });
-        invites = (await api('/api/publishing/affiliate/invites')).invites; $('ie').value = ''; paintInvites();
-      }, 'Invitation created. It will show on their Products page.');
-    };
+    if (cfg.exportCols) $('dsExport').addEventListener('click', () => {
+      const { rows } = view();
+      if (!rows.length) return;
+      downloadCsv(`mindshift-${cfg.file}-${new Date().toISOString().slice(0, 10)}.csv`, cfg.exportCols.map(c => c[0]), rows.map(r => cfg.exportCols.map(c => c[1](r))));
+    });
+    paint();
+  }
+  const dsRow = (left, sub, right, rightSub, extra) => `
+    <div class="ds-row"><div class="ds-l"><div class="ds-t">${left}</div><div class="ds-s">${sub}</div></div>
+    <div class="ds-r"><div class="ds-amt">${right}</div><div class="ds-s">${rightSub}</div></div>${extra ? `<div class="ds-x">${extra}</div>` : ''}</div>`;
+  const dsDate = (iso) => iso ? new Date(iso).getTime() : 0;
+
+
+  // ── Payout Settings ──
+  function renderSettingsView() {
+    const a = AUTHOR;
+    const locked = (a.pendingPayout || 0) > 0;
+    main.innerHTML = `
+      ${hasBank()
+        ? hero('Payout Settings', 'Where your money goes', 'Keep your details up to date — payouts are sent to this bank account.')
+        : hero('Payout Settings', 'Set up your payouts', 'Add your bank account so we can pay your royalties every Monday.')}
+      <div class="card" style="margin-top:20px;">
+        <div class="card-title">${ICON.idcard} Account information</div>
+        <div class="profile-row"><span class="p-k">Author name</span><span class="p-v">${escapeHtml(a.penName || '')}</span></div>
+        <div class="profile-row"><span class="p-k">Email</span><span class="p-v">${escapeHtml(a.email || '—')}</span></div>
+        <div class="profile-row"><span class="p-k">Phone number</span><span class="p-v" id="phoneVal">${escapeHtml(a.phone || '—')}</span></div>
+      </div>
+      <div class="card" id="bankCard" style="margin-bottom:40px">
+        <div class="card-title">${ICON.bank} Payment method · Bank account</div>
+        ${locked ? `<div class="save-msg err" style="display:block;margin-bottom:14px;">You have a payout of ${money(a.pendingPayout)} queued, so these details are locked until it’s paid out — you’ll be able to change them right after.</div>` : ''}
+        <div id="bankCardBody"></div>
+      </div>`;
+    renderBankView();
+    if (isSuspended()) {
+      const ub = document.getElementById('bankUpdateBtn');
+      if (ub) { ub.disabled = true; ub.textContent = 'Unavailable while suspended'; ub.classList.add('off'); }
+    }
+    decorate();
   }
 
-  // ── Earnings (KDP-style royalty report) ──
-  async function viewEarnings() {
-    var r = await Promise.all([refreshMe(), api('/api/publishing/earnings')]); var e = r[1];
-    main.innerHTML = '<h1>Earnings</h1><p class="sub">Royalties start as Pending, then become available after ' + (TERMS.holdDays != null ? TERMS.holdDays : 7) + ' days.</p>' +
-      '<div class="grid"><div class="stat"><small>Available balance</small><b>' + money(ME.availableBalance) + '</b></div><div class="stat"><small>Pending royalties</small><b>' + money(ME.pendingRoyalty) + '</b></div>' +
-      '<div class="stat"><small>Total earned</small><b>' + money(ME.totalEarned) + '</b></div><div class="stat"><small>Paid out</small><b>' + money(ME.totalPaidOut) + '</b></div></div>' +
-      '<div class="note">' + (!ME.bank || !ME.bank.accountNumber ? 'Add your bank details in <a href="#payout"><b>Payout settings</b></a> to get paid. ' : '') +
-      (ME.remainingToMinimum > 0 ? money(ME.remainingToMinimum) + ' more to reach the ' + money(ME.minPayout) + ' minimum. ' : 'Your balance is queued for payout every Monday. ') + 'Next payout date: ' + fdate(ME.nextPayoutDate) + '.</div>' +
-      '<h3 style="margin:6px 0 8px">Royalties</h3><div class="card">' + (e.royalties.length ? e.royalties.map(function (x) {
-        return '<div class="li"><div class="row"><div><b>' + esc(x.book) + '</b><div class="mut">' + fdate(x.date) + ' · sale ' + money(x.saleAmount) + (x.affiliateCommission ? ' · affiliate −' + money(x.affiliateCommission) : '') + (x.availableOn ? ' · available ' + fdate(x.availableOn) : '') + '</div></div><div style="text-align:right"><b>' + money(x.royalty) + '</b><div>' + pill(x.status) + '</div></div></div></div>';
-      }).join('') : '<div class="mut" style="text-align:center;padding:14px">No sales yet.</div>') + '</div>' +
-      '<h3 style="margin:18px 0 8px">Payouts</h3><div class="card">' + (e.payouts.length ? e.payouts.map(function (x) {
-        return '<div class="li"><div class="row"><div><b>' + esc(x.reference) + '</b><div class="mut">' + fdate(x.createdAt) + (x.paidAt ? ' · paid ' + fdate(x.paidAt) : '') + '</div></div><div style="text-align:right"><b>' + money(x.amount) + '</b><div>' + pill(x.status) + '</div></div></div></div>';
-      }).join('') : '<div class="mut" style="text-align:center;padding:14px">No payouts yet.</div>') + '</div>';
-  }
-
-  // ── Payout settings (bank, email-code protected) ──
-  async function viewPayout() {
-    await refreshMe();
-    var b = ME.bank, locked = ME.queuedPayout > 0;
-    main.innerHTML = '<h1>Payout settings</h1><p class="sub">Royalties are paid by bank transfer every Monday once your balance reaches ' + money(ME.minPayout) + '.</p>' +
-      '<div class="card"><h3>Bank account</h3><div class="mut" id="cur">' + (b && b.accountNumber ? esc(b.bankName) + ' · ' + esc(b.accountName) + ' · ••••' + esc(String(b.accountNumber).slice(-4)) : 'Not added yet') + '</div>' +
-      (locked ? '<div class="note" style="margin-top:10px">A payout is queued, so bank details are locked until it\u2019s paid.</div>' : '<button class="btn" id="chg" type="button" style="margin-top:12px">' + (b ? 'Change bank details' : 'Add bank details') + '</button>') +
-      '<div id="flow"></div></div>';
+  // ── Screen 1: read-only details + entry point ──
+  function renderBankView() {
+    const bank = AUTHOR.bank || {};
+    const locked = (AUTHOR.pendingPayout || 0) > 0;
+    if (!hasBank()) {
+      document.getElementById('bankCardBody').innerHTML = `
+        <div class="bank-empty">
+          <div class="be-note"><div><b>No bank account added yet.</b> You won’t receive payouts until you add one.</div></div>
+          <ol>
+            <li><i>1</i><div><b>Verify it’s you</b><span>We email you a 6-digit code.</span></div></li>
+            <li><i>2</i><div><b>Add your bank details</b><span>Bank name, account name and account number.</span></div></li>
+            <li><i>3</i><div><b>Get paid</b><span>Payouts are sent every Monday once you reach the minimum.</span></div></li>
+          </ol>
+        </div>
+        <button type="button" class="save-btn ${isSuspended() ? 'off' : ''}" id="bankUpdateBtn" data-label="Add bank account" style="margin-top:18px;" ${locked || isSuspended() ? 'disabled' : ''}>${isSuspended() ? 'Unavailable while suspended' : 'Add bank account'}</button>
+        <div class="save-msg" id="bankViewMsg"></div>
+      `;
+      if (locked) return;
+      document.getElementById('bankUpdateBtn').addEventListener('click', () => requestOtpAndGoToVerify());
+      return;
+    }
+    document.getElementById('bankCardBody').innerHTML = `
+      <div class="profile-row"><span class="p-k">Bank name</span><span class="p-v">${escapeHtml(bank.bankName || '—')}</span></div>
+      <div class="profile-row"><span class="p-k">Account name</span><span class="p-v">${escapeHtml(bank.accountName || '—')}</span></div>
+      <div class="profile-row"><span class="p-k">Account number</span><span class="p-v">${escapeHtml(bank.accountNumber || '—')}</span></div>
+      <button type="button" class="save-btn ${isSuspended() ? 'off' : ''}" id="bankUpdateBtn" data-label="Update payout details" style="margin-top:16px;" ${locked || isSuspended() ? 'disabled' : ''}>${isSuspended() ? 'Unavailable while suspended' : 'Update payout details'}</button>
+      <div class="save-msg" id="bankViewMsg"></div>
+    `;
     if (locked) return;
-    $('chg').onclick = function () {
-      $('chg').hidden = true;
-      $('flow').innerHTML = '<div class="msg" id="om"></div><button class="btn" id="sendc" type="button">Send me a verification code</button>';
-      $('sendc').onclick = async function () {
-        var r = await act($('sendc'), $('om'), function () { return api('/api/publishing/bank/otp', { method: 'POST' }); });
-        if (!r) return;
-        $('flow').innerHTML = '<div class="mut">Enter the 6-digit code we sent to ' + esc(r.sentTo) + '.</div><label for="otp">Code</label><input id="otp" inputmode="numeric" maxlength="6" autocomplete="one-time-code"><div class="msg" id="om"></div><button class="btn" id="vb" type="button">Verify</button>';
-        $('vb').onclick = async function () {
-          var v = await act($('vb'), $('om'), function () { return api('/api/publishing/bank/otp/verify', { method: 'POST', body: { otp: $('otp').value } }); });
-          if (!v) return;
-          $('flow').innerHTML = '<label for="bn">Bank name</label><input id="bn" maxlength="80"><label for="an">Account name</label><input id="an" maxlength="120"><label for="ac">Account number</label><input id="ac" inputmode="numeric" maxlength="20"><div class="msg" id="sm"></div><button class="btn" id="sv" type="button" style="margin-top:6px">Save bank details</button>';
-          $('sv').onclick = async function () {
-            var s = await act($('sv'), $('sm'), function () { return api('/api/publishing/bank', { method: 'PUT', body: { bankName: $('bn').value, accountName: $('an').value, accountNumber: $('ac').value } }); });
-            if (s) viewPayout();
-          };
-        };
-      };
-    };
+    document.getElementById('bankUpdateBtn').addEventListener('click', () => requestOtpAndGoToVerify());
   }
+
+  // ══ Update bank details — its own full-screen flow ══
+  //   1. Verify: 6-digit code emailed to the affiliate
+  //   2. Details: new bank name / account name / number
+  //   3. Done: confirmation
+  // The save call carries no code; the server checks its own short verified
+  // window, so nothing in this flow can be replayed to skip verification.
+  let bankFlowEl = null, bankFlowTimer = null, bankFlowFirst = false;
+
+  function bfApi(path, method, body, token) {
+    return fetch(path, {
+      method,
+      headers: Object.assign({ 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }),
+      body: body ? JSON.stringify(body) : undefined
+    }).then(async res => {
+      const data = await res.json().catch(() => ({}));
+      return { ok: res.ok, data };
+    });
+  }
+
+  // Entry point from the Account card: send the code, then open the flow.
+  async function requestOtpAndGoToVerify() {
+    const btn = document.getElementById('bankUpdateBtn');
+    const msg = document.getElementById('bankViewMsg');
+    msg.className = 'save-msg';
+    const label = btn.dataset.label || 'Update payout details';
+    btn.disabled = true;
+    btn.textContent = 'Sending code…';
+    try {
+      const token = await window.MSBAuth.getIdToken();
+      const r = await bfApi('/api/publishing/bank/otp', 'POST', null, token);
+      if (!r.ok) throw new Error(r.data.error || 'Could not send a verification code.');
+      openBankFlow(r.data.sentTo);
+    } catch (err) {
+      msg.textContent = err.message;
+      msg.className = 'save-msg err';
+    } finally {
+      btn.disabled = false;
+      btn.textContent = label;
+    }
+  }
+
+  function openBankFlow(sentTo) {
+    if (bankFlowEl) return;
+    bankFlowFirst = !hasBank();
+    bankFlowEl = document.createElement('div');
+    bankFlowEl.className = 'bf';
+    bankFlowEl.setAttribute('role', 'dialog');
+    bankFlowEl.setAttribute('aria-modal', 'true');
+    bankFlowEl.setAttribute('aria-label', 'Update bank details');
+    document.body.appendChild(bankFlowEl);
+    document.body.style.overflow = 'hidden';
+    history.pushState({ bankFlow: true }, '');
+    bfVerify(sentTo);
+  }
+
+  // Close from the UI → pop our history entry; the popstate handler tears down.
+  function closeBankFlow() {
+    if (!bankFlowEl) return;
+    if (history.state && history.state.bankFlow) history.back();
+    else teardownBankFlow();
+  }
+
+  function teardownBankFlow() {
+    if (!bankFlowEl) return;
+    clearInterval(bankFlowTimer);
+    bankFlowEl.remove();
+    bankFlowEl = null;
+    document.body.style.overflow = '';
+    if (document.getElementById('bankCardBody')) renderSettingsView();
+    updateBankNudge();
+  }
+
+  window.addEventListener('popstate', () => {
+    if (bankFlowEl && !(history.state && history.state.bankFlow)) teardownBankFlow();
+  });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && bankFlowEl) closeBankFlow(); });
+
+  function bfFrame(step, inner) {
+    bankFlowEl.innerHTML = `
+      <div class="bf-top">
+        <button type="button" class="bf-back" id="bfBack" aria-label="${step === 3 ? 'Close' : 'Back'}">
+          <svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg>
+        </button>
+        <div class="bf-steps" aria-hidden="true">
+          <i class="${step >= 1 ? 'on' : ''}"></i><i class="${step >= 2 ? 'on' : ''}"></i><i class="${step >= 3 ? 'on' : ''}"></i>
+        </div>
+      </div>
+      <div class="bf-scroll"><div class="bf-inner">${inner}</div></div>`;
+    document.getElementById('bfBack').addEventListener('click', closeBankFlow);
+  }
+
+  // ── Step 1: verify code ──
+  function bfVerify(sentTo, note) {
+    clearInterval(bankFlowTimer);
+    bfFrame(1, `
+      <div class="bf-ico"><svg viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 4.5-3.2 8.2-8 9-4.8-.8-8-4.5-8-9V6l8-3z"/><polyline points="8.5 12 11 14.5 15.5 9.5"/></svg></div>
+      <h2>Verify it's you</h2>
+      <div class="bf-sub">${note ? escapeHtml(note) + ' ' : ''}${sentTo ? `We sent a 6-digit code to <b>${escapeHtml(sentTo)}</b>. Enter it below to continue.` : 'Enter the 6-digit code we sent to your email to continue.'}</div>
+      <div class="bf-digits" id="bfDigits">
+        ${[0,1,2,3,4,5].map(n => `<input class="bf-digit" type="text" inputmode="numeric" maxlength="${n === 0 ? 6 : 1}" ${n === 0 ? 'autocomplete="one-time-code"' : 'autocomplete="off"'} aria-label="Digit ${n + 1}">`).join('')}
+      </div>
+      <div class="save-msg" id="bfMsg"></div>
+      <button type="button" class="save-btn" id="bfVerifyBtn">Verify code</button>
+      <div class="bf-actions"><button type="button" class="otp-link" id="bfResend" disabled>Resend code (60s)</button></div>
+    `);
+
+    const wrap = document.getElementById('bfDigits');
+    const boxes = Array.from(wrap.querySelectorAll('.bf-digit'));
+    const msg = document.getElementById('bfMsg');
+    const verifyBtn = document.getElementById('bfVerifyBtn');
+    const resendBtn = document.getElementById('bfResend');
+    let busy = false;
+
+    const getCode = () => boxes.map(b => b.value).join('');
+    const paint = () => boxes.forEach(b => b.classList.toggle('filled', !!b.value));
+    const fill = (digits) => {
+      const d = String(digits).replace(/\D/g, '').slice(0, 6);
+      boxes.forEach((b, i) => { b.value = d[i] || ''; });
+      paint();
+      const next = boxes.find(b => !b.value);
+      (next || boxes[5]).focus();
+      if (d.length === 6) submit();
+    };
+
+    boxes.forEach((b, i) => {
+      b.addEventListener('input', () => {
+        wrap.classList.remove('err');
+        const v = b.value.replace(/\D/g, '');
+        if (v.length > 1) { fill(v); return; }          // SMS/email autofill or paste
+        b.value = v;
+        paint();
+        if (v && i < 5) boxes[i + 1].focus();
+        if (getCode().length === 6) submit();
+      });
+      b.addEventListener('keydown', e => {
+        if (e.key === 'Backspace' && !b.value && i > 0) { boxes[i - 1].value = ''; boxes[i - 1].focus(); paint(); }
+        if (e.key === 'Enter') submit();
+      });
+      b.addEventListener('focus', () => b.select());
+    });
+    wrap.addEventListener('paste', e => {
+      const t = (e.clipboardData || window.clipboardData).getData('text');
+      if (t) { e.preventDefault(); fill(t); }
+    });
+    boxes[0].focus();
+
+    let cooldown = 60;
+    const tick = () => {
+      cooldown -= 1;
+      if (cooldown <= 0) { clearInterval(bankFlowTimer); resendBtn.disabled = false; resendBtn.textContent = 'Resend code'; }
+      else resendBtn.textContent = `Resend code (${cooldown}s)`;
+    };
+    bankFlowTimer = setInterval(tick, 1000);
+
+    resendBtn.addEventListener('click', async () => {
+      if (resendBtn.disabled) return;
+      resendBtn.disabled = true;
+      try {
+        const token = await window.MSBAuth.getIdToken();
+        const r = await bfApi('/api/publishing/bank/otp', 'POST', null, token);
+        if (!r.ok) throw new Error(r.data.error || 'Could not resend the code.');
+        bfVerify(r.data.sentTo, 'New code sent.');
+      } catch (err) {
+        msg.textContent = err.message;
+        msg.className = 'save-msg err';
+        resendBtn.disabled = false;
+      }
+    });
+
+    async function submit() {
+      if (busy) return;
+      const code = getCode();
+      if (code.length < 6) {
+        msg.textContent = 'Enter all 6 digits of the code we emailed you.';
+        msg.className = 'save-msg err';
+        return;
+      }
+      busy = true;
+      msg.className = 'save-msg';
+      verifyBtn.disabled = true;
+      verifyBtn.textContent = 'Verifying…';
+      try {
+        const token = await window.MSBAuth.getIdToken();
+        const r = await bfApi('/api/publishing/bank/otp/verify', 'POST', { otp: code }, token);
+        if (!r.ok) throw new Error(r.data.error || 'Could not verify that code.');
+        clearInterval(bankFlowTimer);
+        bfDetails();
+      } catch (err) {
+        msg.textContent = err.message;
+        msg.className = 'save-msg err';
+        wrap.classList.add('err');
+        boxes.forEach(b => { b.value = ''; });
+        paint();
+        boxes[0].focus();
+        busy = false;
+        verifyBtn.disabled = false;
+        verifyBtn.textContent = 'Verify code';
+      }
+    }
+    verifyBtn.addEventListener('click', submit);
+  }
+
+  // ── Step 2: new bank details ──
+  function bfDetails() {
+    const bank = AUTHOR.bank || {};
+    bfFrame(2, `
+      <div class="bf-ico"><svg viewBox="0 0 24 24"><path d="M3 10l9-6 9 6"/><line x1="5" y1="10" x2="5" y2="18"/><line x1="10" y1="10" x2="10" y2="18"/><line x1="14" y1="10" x2="14" y2="18"/><line x1="19" y1="10" x2="19" y2="18"/><line x1="3" y1="21" x2="21" y2="21"/></svg></div>
+      <h2>${bankFlowFirst ? 'Add your payout details' : 'Update your payout details'}</h2>
+      <div class="bf-sub">Code verified. Enter the account your payouts should go to.</div>
+      <form id="bfForm" novalidate>
+        <div class="field">
+          <label for="bfBankName">Bank name</label>
+          <input id="bfBankName" type="text" value="${escapeHtml(bank.bankName || '')}" placeholder="e.g. GTBank" autocomplete="off" required>
+        </div>
+        <div class="field">
+          <label for="bfAccName">Account name</label>
+          <input id="bfAccName" type="text" value="${escapeHtml(bank.accountName || '')}" placeholder="Name on the account" autocomplete="off" required>
+        </div>
+        <div class="field">
+          <label for="bfAccNum">Account number</label>
+          <input id="bfAccNum" type="text" inputmode="numeric" maxlength="10" value="${escapeHtml(bank.accountNumber || '')}" placeholder="10 digits" autocomplete="off" required>
+        </div>
+        <div class="field">
+          <label for="bfPhone">Phone number</label>
+          <input id="bfPhone" type="tel" value="${escapeHtml(AUTHOR.phone || '')}" placeholder="e.g. 0801 234 5678" autocomplete="tel">
+        </div>
+        <div class="save-msg" id="bfSaveMsg"></div>
+        <button type="submit" class="save-btn" id="bfSaveBtn">${bankFlowFirst ? 'Save bank account' : 'Save changes'}</button>
+      </form>
+    `);
+
+    const form = document.getElementById('bfForm');
+    const saveBtn = document.getElementById('bfSaveBtn');
+    const saveMsg = document.getElementById('bfSaveMsg');
+    document.getElementById('bfBankName').focus();
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const payload = {
+        bankName: document.getElementById('bfBankName').value.trim(),
+        accountName: document.getElementById('bfAccName').value.trim(),
+        accountNumber: document.getElementById('bfAccNum').value.trim(),
+        phone: document.getElementById('bfPhone').value.trim()
+      };
+      saveMsg.className = 'save-msg';
+      if (!payload.bankName || !payload.accountName || !payload.accountNumber) {
+        saveMsg.textContent = 'Fill in all three fields.'; saveMsg.className = 'save-msg err'; return;
+      }
+      if (!/^\d{10}$/.test(payload.accountNumber)) {
+        saveMsg.textContent = 'Account number should be exactly 10 digits.'; saveMsg.className = 'save-msg err'; return;
+      }
+      saveBtn.disabled = true;
+      saveBtn.textContent = 'Saving…';
+      try {
+        const token = await window.MSBAuth.getIdToken();
+        const r = await bfApi('/api/publishing/bank', 'PUT', payload, token);
+        if (!r.ok) {
+          // The verified window can lapse (5 min): send a fresh code and go back to step 1.
+          if (r.data.needsVerification) {
+            const o = await bfApi('/api/publishing/bank/otp', 'POST', null, token);
+            bfVerify(o.ok ? o.data.sentTo : '', r.data.error || 'Your verification expired.');
+            return;
+          }
+          throw new Error(r.data.error || 'Could not save your bank details.');
+        }
+        AUTHOR.bank = r.data.bank;
+        if (r.data.phone) AUTHOR.phone = r.data.phone;
+        bfDone();
+      } catch (err) {
+        saveMsg.textContent = err.message;
+        saveMsg.className = 'save-msg err';
+        saveBtn.disabled = false;
+        saveBtn.textContent = bankFlowFirst ? 'Save bank account' : 'Save changes';
+      }
+    });
+  }
+
+  // ── Step 3: done ──
+  function bfDone() {
+    const bank = AUTHOR.bank || {};
+    bfFrame(3, `
+      <div class="bf-ico ok"><svg viewBox="0 0 24 24"><polyline points="5 12.5 10 17.5 19 7.5"/></svg></div>
+      <h2>${bankFlowFirst ? 'Bank account added' : 'Details updated'}</h2>
+      <div class="bf-sub">${bankFlowFirst ? 'You’re all set. Your payouts will be sent to this account.' : 'Your next payout will go to this account.'}</div>
+      <div class="bf-sum">
+        <div class="profile-row"><span class="p-k">Bank name</span><span class="p-v">${escapeHtml(bank.bankName || '—')}</span></div>
+        <div class="profile-row"><span class="p-k">Account name</span><span class="p-v">${escapeHtml(bank.accountName || '—')}</span></div>
+        <div class="profile-row"><span class="p-k">Account number</span><span class="p-v">${escapeHtml(bank.accountNumber || '—')}</span></div>
+        <div class="profile-row"><span class="p-k">Phone number</span><span class="p-v">${escapeHtml(AUTHOR.phone || '—')}</span></div>
+      </div>
+      <button type="button" class="save-btn" id="bfDoneBtn">Done</button>
+    `);
+    document.getElementById('bfDoneBtn').addEventListener('click', closeBankFlow);
+  }
+
+
+  window.MSBAuth.ready.then(async (user) => {
+    if (!user) { window.MSBAuth.signIn(location.pathname); return; }
+    try {
+      const d = await api('/api/publishing/me');
+      TERMS = d.terms || TERMS;
+      if (!d.author) { renderJoin(); return; }
+      AUTHOR = d.author;
+      route();
+    } catch (e) { main.innerHTML = `<div class="empty">Could not load your dashboard. Please refresh the page.</div>`; }
+  });
+</script>
+
+<script>
+/* Appearance menu: Light / Dark / System (uses the site-wide theme.js, same choice as Settings) */
+(function(){
+  var btn=document.getElementById('settingsBtn'), menu=document.getElementById('settingsMenu');
+  if(!btn||!menu) return;
+  function cur(){ return (window.MSBTheme && window.MSBTheme.get) ? window.MSBTheme.get() : 'system'; }
+  function sync(){
+    var c=cur();
+    menu.querySelectorAll('[data-theme-choice]').forEach(function(b){
+      var on=b.getAttribute('data-theme-choice')===c; b.classList.toggle('on',on); b.setAttribute('aria-checked',on?'true':'false');
+    });
+  }
+  function open(){ menu.hidden=false; btn.setAttribute('aria-expanded','true'); sync(); }
+  function close(){ menu.hidden=true; btn.setAttribute('aria-expanded','false'); }
+  btn.addEventListener('click',function(e){ e.stopPropagation(); if(menu.hidden) open(); else close(); });
+  menu.addEventListener('click',function(e){
+    var b=e.target.closest('[data-theme-choice]'); if(!b) return;
+    if(window.MSBTheme && window.MSBTheme.set) window.MSBTheme.set(b.getAttribute('data-theme-choice'));
+    sync(); setTimeout(close,140);
+  });
+  document.addEventListener('click',function(e){ if(!menu.hidden && !menu.contains(e.target) && !btn.contains(e.target)) close(); });
+  document.addEventListener('keydown',function(e){ if(e.key==='Escape' && !menu.hidden){ close(); btn.focus(); } });
+  window.addEventListener('msb-theme',sync);
 })();
+</script>
+<script>
+document.getElementById('sbLogout').addEventListener('click', async function () {
+  this.disabled = true;
+  try { await window.MSBAuth.signOut(); } catch (e) {}
+  window.location.href = '/';
+});
 </script>
 </body>
 </html>
