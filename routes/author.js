@@ -18,12 +18,12 @@ const wrap = (fn, msg) => async (req, res) => {
   try { await fn(req, res); } catch (e) { console.error(req.method, req.path, e); if (!res.headersSent) res.status(500).json({ error: msg }); }
 };
 
-// Platform terms (settings/publishing). Defaults: authors keep 70% of each sale, 7-day hold.
+// Platform terms (settings/publishing). Defaults: authors keep 90% of each sale, 7-day hold.
 async function getTerms() {
   let s = {};
   try { const d = await db.collection('settings').doc('publishing').get(); if (d.exists) s = d.data() || {}; } catch (e) {}
   const r = Number(s.authorRoyaltyRate);
-  return { royaltyRate: Number.isFinite(r) && r >= 0.1 && r <= 0.95 ? r : 0.70, holdDays: Number.isFinite(Number(s.royaltyHoldDays)) ? Number(s.royaltyHoldDays) : 7 };
+  return { royaltyRate: Number.isFinite(r) && r >= 0.1 && r <= 0.95 ? r : 0.90, holdDays: Number.isFinite(Number(s.royaltyHoldDays)) ? Number(s.royaltyHoldDays) : 7 };
 }
 
 // ── Categories (public) ───────────────────────────────────────────────────
@@ -50,7 +50,7 @@ router.get('/api/publishing/me', requireUser, wrap(async (req, res) => {
   res.json({
     author: {
       penName: a.penName, name: a.name, email: a.email, phone: a.phone || null, status: a.status || 'active', bank: a.bank || null,
-      sales: a.sales || 0, totalEarned: earned, totalPaidOut: paidOut, queuedPayout: queued,
+      sales: a.sales || 0, pendingPayout: queued, totalEarned: earned, totalPaidOut: paidOut, queuedPayout: queued,
       pendingRoyalty: Math.max(0, a.pendingRoyalty || 0), availableBalance: available,
       minPayout: MIN_PAYOUT, remainingToMinimum: Math.max(0, MIN_PAYOUT - available), nextPayoutDate: nextMondayISO()
     },
@@ -268,13 +268,17 @@ router.post('/api/publishing/bank/otp/verify', requireUser, wrap(async (req, res
 
 router.put('/api/publishing/bank', requireUser, wrap(async (req, res) => {
   const me = await loadAuthor(req, res); if (!me) return;
-  const { bankName, accountName, accountNumber } = req.body || {};
+  const { bankName, accountName, accountNumber, phone } = req.body || {};
   if (!String(bankName || '').trim() || !String(accountName || '').trim() || !String(accountNumber || '').trim()) return res.status(400).json({ error: 'Bank name, account name and account number are all required.' });
+  if (!/^\d{10}$/.test(String(accountNumber).trim())) return res.status(400).json({ error: 'Account number should be exactly 10 digits.' });
   if ((me.data.pendingPayout || 0) > 0) return res.status(409).json({ error: LOCKED });
   if (Date.now() > (me.data.bankVerified && me.data.bankVerified.until ? tsMs(me.data.bankVerified.until) : 0)) return res.status(401).json({ error: 'Please verify with the code sent to your email first.', needsVerification: true });
   const bank = { bankName: String(bankName).trim().slice(0, 80), accountName: String(accountName).trim().slice(0, 120), accountNumber: String(accountNumber).trim().slice(0, 20) };
-  await me.ref.update({ bank, bankVerified: FV.delete() });
-  res.json({ ok: true, bank });
+  const upd = { bank, bankVerified: FV.delete() };
+  const ph = String(phone || '').trim().slice(0, 30);
+  if (ph && /^[+\d][\d\s()-]{6,}$/.test(ph)) upd.phone = ph;
+  await me.ref.update(upd);
+  res.json({ ok: true, bank, phone: upd.phone || null });
 }, 'Could not update your bank details. Please try again.'));
 
 module.exports = router;
