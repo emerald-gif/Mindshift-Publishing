@@ -824,17 +824,34 @@ a.browse:hover svg{transform:translateX(2px);}
         <div class="field"><label>Category</label><div class="chipset" id="bCats"></div></div>
         <div class="field" id="bSubW"></div>
         <div class="field"><label for="bP">Price (₦)</label><input id="bP" type="number" inputmode="numeric" min="500" value="${escapeHtml(b ? b.priceNGN : '')}"><div class="ds-s" id="bKeep" style="margin-top:6px"></div></div>
-        <div class="field"><label for="bC">Cover image link (https)</label><input id="bC" type="url" placeholder="https://…" value="${escapeHtml(b && b.coverUrl ? b.coverUrl : '')}"></div>
+        <input id="bC" type="hidden" value="${escapeHtml(b && b.coverUrl ? b.coverUrl : '')}">
         <div class="save-msg" id="bMsg"></div>
         <button type="button" class="save-btn" id="bBtn">Save book</button>
-      </div>`;
+      </div>
+      ${b ? `<div class="card" style="margin-bottom:12px">
+        <div class="card-title">Cover image</div>
+        <div id="fCoverPrev">${safeUrl(b.coverUrl) ? `<img src="${escapeHtml(b.coverUrl)}" alt="" style="width:110px;border-radius:10px;margin-bottom:10px">` : ''}</div>
+        <div class="field"><input id="fCoverIn" type="file" accept="image/*"></div>
+        <div class="ds-s" id="fCoverS">JPG or PNG, up to 5MB. A tall cover (2:3) looks best.</div>
+      </div>
+      <div class="card" style="margin-bottom:12px">
+        <div class="card-title">Book PDF</div>
+        <div class="ds-s" id="fPdfCur" style="margin-bottom:10px">${b.hasManuscript ? `Uploaded${b.manuscriptName ? ' · ' + escapeHtml(b.manuscriptName) : ''}${b.manuscriptKB ? ' · ' + (b.manuscriptKB / 1024).toFixed(1) + ' MB' : ''}. Choose a new file to replace it.` : 'No PDF uploaded yet.'}</div>
+        <div class="field"><input id="fPdfIn" type="file" accept="application/pdf,.pdf"></div>
+        <div class="ds-s" id="fPdfS">Readers receive this file after they buy. It’s stored privately.</div>
+      </div>
+      ${b.status === 'draft' || b.status === 'unpublished' ? `<div class="card" style="margin-bottom:40px">
+        <div class="card-title">Send for review</div>
+        <div class="ds-s" style="margin-bottom:10px">When your details, cover and PDF are ready, send the book to MindShift. Once approved it goes on sale.</div>
+        <div class="save-msg" id="sMsg"></div><button type="button" class="save-btn" id="sBtn">Send for review</button>
+      </div>` : `<div class="note" style="margin-bottom:40px">${b.status === 'review' ? 'This book is in review. We’ll publish it once it’s approved.' : 'This book is published and on sale.'}</div>`}` : `<div class="note" style="margin-bottom:40px">Save the book first, then you can upload its cover and PDF.</div>`}`;
     const paint = () => {
       document.getElementById('bCats').innerHTML = CATS.map(c => `<button type="button" class="chip ${c.code === st.cat ? 'on' : ''}" data-c="${c.code}">${c.emoji} ${escapeHtml(c.label)}</button>`).join('');
       const cat = CATS.find(c => c.code === st.cat);
       document.getElementById('bSubW').innerHTML = cat ? `<label>Topics (up to 3)</label><div class="chipset">${cat.sub.map(s => `<button type="button" class="chip ${st.subs.includes(s) ? 'on' : ''}" data-s="${escapeHtml(s)}">${escapeHtml(s)}</button>`).join('')}</div>` : '';
     };
     const keep = () => { const p = Number(document.getElementById('bP').value); document.getElementById('bKeep').textContent = p >= 500 ? `You earn about ${money(p * ROY() / 100)} per sale (${ROY()}%).` : ''; };
-    paint(); keep();
+    paint(); keep(); if (b) wireUploads(b);
     document.getElementById('bP').addEventListener('input', keep);
     main.addEventListener('click', function h(e) {
       if (!document.getElementById('bCats')) { main.removeEventListener('click', h); return; }
@@ -846,11 +863,55 @@ a.browse:hover svg{transform:translateX(2px);}
       const btn = e.currentTarget, msg = document.getElementById('bMsg');
       btn.disabled = true; btn.textContent = 'Saving…'; msg.className = 'save-msg';
       try {
-        await api(b ? '/api/publishing/books/' + encodeURIComponent(b.id) : '/api/publishing/books', { method: b ? 'PUT' : 'POST', body: {
+        const saved = await api(b ? '/api/publishing/books/' + encodeURIComponent(b.id) : '/api/publishing/books', { method: b ? 'PUT' : 'POST', body: {
           title: document.getElementById('bT').value, subtitle: document.getElementById('bS').value, description: document.getElementById('bD').value,
           categoryCode: st.cat, subcategories: st.subs, priceNGN: document.getElementById('bP').value, coverUrl: document.getElementById('bC').value } });
-        bust('/api/publishing/overview'); go('#books');
+        bust('/api/publishing/overview'); go(b ? '#books' : '#books/' + saved.id);   // new book -> straight to its upload page
       } catch (err) { msg.textContent = err.message; msg.className = 'save-msg err'; btn.disabled = false; btn.textContent = 'Save book'; }
+    });
+  }
+
+  function cloudUpload(bookId, kind, file, onProg) {
+    return api('/api/publishing/books/' + encodeURIComponent(bookId) + '/upload-signature', { method: 'POST', body: { kind } }).then(sig => new Promise((resolve, reject) => {
+      if (file.size > sig.maxMB * 1024 * 1024) return reject(new Error(`That file is too large. The limit is ${sig.maxMB}MB.`));
+      const fd = new FormData();
+      fd.append('file', file); fd.append('api_key', sig.apiKey); fd.append('timestamp', sig.timestamp); fd.append('signature', sig.signature); fd.append('public_id', sig.publicId);
+      if (sig.type) fd.append('type', sig.type);
+      const x = new XMLHttpRequest();
+      x.open('POST', `https://api.cloudinary.com/v1_1/${sig.cloudName}/${sig.resourceType}/upload`);
+      x.upload.onprogress = (e) => { if (e.lengthComputable) onProg(Math.round(e.loaded / e.total * 100)); };
+      x.onload = () => { let j = {}; try { j = JSON.parse(x.responseText); } catch (e) {} (x.status >= 200 && x.status < 300) ? resolve({ sig, res: j }) : reject(new Error((j.error && j.error.message) || 'Upload failed. Please try again.')); };
+      x.onerror = () => reject(new Error('Upload failed. Check your connection and try again.'));
+      x.send(fd);
+    }));
+  }
+  function wireUploads(b) {
+    const cin = document.getElementById('fCoverIn'), pin = document.getElementById('fPdfIn'), sb = document.getElementById('sBtn');
+    if (cin) cin.addEventListener('change', async () => {
+      const f = cin.files[0]; if (!f) return; const s = document.getElementById('fCoverS'); s.className = 'ds-s';
+      try {
+        const u = await cloudUpload(b.id, 'cover', f, p => { s.textContent = `Uploading… ${p}%`; });
+        const r = await api('/api/publishing/books/' + encodeURIComponent(b.id) + '/cover', { method: 'PUT', body: { url: u.res.secure_url } });
+        document.getElementById('bC').value = r.url; b.coverUrl = r.url;
+        document.getElementById('fCoverPrev').innerHTML = `<img src="${escapeHtml(r.url)}" alt="" style="width:110px;border-radius:10px;margin-bottom:10px">`;
+        s.textContent = 'Cover saved.';
+      } catch (e) { s.textContent = e.message; s.style.color = 'var(--red,#c62828)'; }
+    });
+    if (pin) pin.addEventListener('change', async () => {
+      const f = pin.files[0]; if (!f) return; const s = document.getElementById('fPdfS'); s.style.color = '';
+      if (!/\.pdf$/i.test(f.name)) { s.textContent = 'Please choose a PDF file.'; s.style.color = 'var(--red,#c62828)'; return; }
+      try {
+        const u = await cloudUpload(b.id, 'manuscript', f, p => { s.textContent = `Uploading… ${p}%`; });
+        await api('/api/publishing/books/' + encodeURIComponent(b.id) + '/manuscript', { method: 'PUT', body: { publicId: u.res.public_id, bytes: f.size, name: f.name } });
+        b.hasManuscript = true;
+        document.getElementById('fPdfCur').textContent = `Uploaded · ${f.name} · ${(f.size / 1048576).toFixed(1)} MB. Choose a new file to replace it.`;
+        s.textContent = 'PDF saved.';
+      } catch (e) { s.textContent = e.message; s.style.color = 'var(--red,#c62828)'; }
+    });
+    if (sb) sb.addEventListener('click', async () => {
+      const m = document.getElementById('sMsg'); sb.disabled = true; sb.textContent = 'Please wait…'; m.className = 'save-msg';
+      try { await api('/api/publishing/books/' + encodeURIComponent(b.id) + '/submit', { method: 'POST' }); bust('/api/publishing/overview'); go('#books'); }
+      catch (e) { m.textContent = e.message; m.className = 'save-msg err'; sb.disabled = false; sb.textContent = 'Send for review'; }
     });
   }
 
