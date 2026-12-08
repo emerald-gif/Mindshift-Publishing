@@ -36,5 +36,9 @@ Extra Render env: `BREVO_API_KEY` (bank-change code email, template 3 — same a
 1. Per book: author switches affiliate on and sets the commission (1% – their royalty %). Paid out of the author's share.
 2. Invite one affiliate by email: stored in `affiliateInvites`. **No email is sent**; it shows on that affiliate's Products screen, they accept, and get a link at the invited rate.
 
-### Still to build before books can sell
-Manuscript upload, review flow, and store checkout/`/review` pages reading `authorBooks`. Until an admin sets a book to `published` (`POST /api/admin/author-books/:id/status` on the affiliate service) it earns nothing.
+### Files (Cloudinary, direct upload)
+Env (same values as the main store): `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`; optional `MAX_PDF_MB` (default 10 = Cloudinary free raw limit).
+The PDF is a private (`authenticated`) raw file in `mindshift-manuscripts/`; the cover is a public image in `mindshift-covers/`. Authors upload from the browser, then "Send for review".
+
+### Going on sale
+Admin sets the book to `published` (`POST /api/admin/author-books/:id/status` on the affiliate service). Within a minute the main store loads it (server/author-catalog.js) under "Featured Books by Other Authors"; checkout, delivery, royalties and affiliate links then work as normal.

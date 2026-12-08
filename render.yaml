@@ -23,3 +23,9 @@ services:
         sync: false
       - key: BREVO_BANK_OTP_TEMPLATE_ID
         value: "3"
+      - key: CLOUDINARY_CLOUD_NAME
+        sync: false
+      - key: CLOUDINARY_API_KEY
+        sync: false
+      - key: CLOUDINARY_API_SECRET
+        sync: false
