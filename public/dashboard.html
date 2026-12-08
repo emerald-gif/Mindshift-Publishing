@@ -842,6 +842,7 @@ a.browse:hover svg{transform:translateX(2px);}
       </div>
       ${b.status === 'draft' || b.status === 'unpublished' ? `<div class="card" style="margin-bottom:40px">
         <div class="card-title">Send for review</div>
+        ${b.reviewNote ? `<div class="note" style="margin-bottom:10px"><b>Note from MindShift:</b> ${escapeHtml(b.reviewNote)}</div>` : ''}
         <div class="ds-s" style="margin-bottom:10px">When your details, cover and PDF are ready, send the book to MindShift. Once approved it goes on sale.</div>
         <div class="save-msg" id="sMsg"></div><button type="button" class="save-btn" id="sBtn">Send for review</button>
       </div>` : `<div class="note" style="margin-bottom:40px">${b.status === 'review' ? 'This book is in review. We’ll publish it once it’s approved.' : 'This book is published and on sale.'}</div>`}` : `<div class="note" style="margin-bottom:40px">Save the book first, then you can upload its cover and PDF.</div>`}`;
