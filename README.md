@@ -28,7 +28,7 @@ Books (general MindShift categories + up to 3 topics) · Affiliate · Earnings �
 Extra Render env: `BREVO_API_KEY` (bank-change code email, template 3 — same as affiliates).
 
 ### Money (works like the affiliate program, KDP-style report)
-- Author earns `authorRoyaltyRate` (default 70%) of each sale. Settings doc `settings/publishing`: `{ authorRoyaltyRate, royaltyHoldDays }`.
+- Author earns `authorRoyaltyRate` (default 90%) of each sale. Settings doc `settings/publishing`: `{ authorRoyaltyRate, royaltyHoldDays }`.
 - Royalty: Pending -> Confirmed after the hold -> available. Monday batch (affiliate service) queues anything >= ₦5,000 with bank details; admin marks it paid in the usual Payouts screen (`kind:'author'`).
 - Created at fulfilment by the main service (`server/author-royalties.js`).
 
