@@ -98,7 +98,7 @@ function cleanBook(body, a) {
 const bookDto = (id, b) => ({
   id, title: b.title, subtitle: b.subtitle || '', description: b.description || '', categoryCode: b.categoryCode, categoryLabel: b.categoryLabel,
   subcategories: b.subcategories || [], priceNGN: b.priceNGN, coverUrl: b.coverUrl || null, status: b.status || 'draft', sales: b.sales || 0,
-  hasManuscript: !!(b.manuscript && b.manuscript.publicId), manuscriptKB: b.manuscript && b.manuscript.bytes ? Math.round(b.manuscript.bytes / 1024) : null, manuscriptName: b.manuscript ? b.manuscript.name || null : null,
+  reviewNote: b.reviewNote || null, hasManuscript: !!(b.manuscript && b.manuscript.publicId), manuscriptKB: b.manuscript && b.manuscript.bytes ? Math.round(b.manuscript.bytes / 1024) : null, manuscriptName: b.manuscript ? b.manuscript.name || null : null,
   affiliateEnabled: b.affiliateEnabled === true, affiliatePercent: b.affiliateRate ? Math.round(b.affiliateRate * 1000) / 10 : null
 });
 
