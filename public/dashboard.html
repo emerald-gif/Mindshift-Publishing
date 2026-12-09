@@ -512,11 +512,19 @@ a.browse:hover svg{transform:translateX(2px);}
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 15l6-6"/><path d="M11 5l1-1a4 4 0 015.7 5.7l-2 2"/><path d="M13 19l-1 1a4 4 0 01-5.7-5.7l2-2"/></svg>
       Affiliate
     </button>
+    <button class="nav-item" data-view="analytics" data-go="#analytics">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>
+      Analytics
+    </button>
 
     <div class="nav-group">Sales</div>
     <button class="nav-item sub" data-view="sales" data-go="#sales">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1.4"/><circle cx="18" cy="21" r="1.4"/><path d="M2 3h2l2.6 12.4a2 2 0 002 1.6h8.8a2 2 0 002-1.5L21 8H6"/></svg>
       Sales
+    </button>
+    <button class="nav-item sub" data-view="abandoned" data-go="#abandoned">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1.4"/><circle cx="18" cy="21" r="1.4"/><path d="M2 3h2l2.6 12.4a2 2 0 002 1.6h8.8a2 2 0 002-1.5L21 8H6"/><path d="M10 9l4 4M14 9l-4 4"/></svg>
+      Abandoned Checkout
     </button>
 
     <div class="nav-group">Wallet</div>
@@ -735,6 +743,26 @@ a.browse:hover svg{transform:translateX(2px);}
     }
     el.classList.toggle('show', !!AUTHOR && !hasBank() && !isSuspended() && currentView !== 'settings');
   }
+
+  // ── Small chart helpers ──
+  function lineChart(series, keys) {
+    const W = 320, H = 110, P = 6, n = series.length;
+    const max = Math.max(1, ...series.flatMap(s => keys.map(k => Number(s[k.k]) || 0)));
+    const x = (i) => n <= 1 ? W / 2 : P + i * (W - 2 * P) / (n - 1);
+    const y = (v) => H - P - (v / max) * (H - 2 * P);
+    const lines = keys.map(k => {
+      const pts = series.map((s, i) => `${x(i).toFixed(1)},${y(Number(s[k.k]) || 0).toFixed(1)}`).join(' ');
+      return `<polyline points="${pts}" fill="none" stroke="${k.color}" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>`;
+    }).join('');
+    const grid = [0.25, 0.5, 0.75].map(f => `<line x1="0" x2="${W}" y1="${(H * f).toFixed(1)}" y2="${(H * f).toFixed(1)}" stroke="currentColor" opacity=".08"/>`).join('');
+    const first = series[0] && series[0].d, last = series[n - 1] && series[n - 1].d;
+    const short = (d) => d ? new Date(d + 'T00:00:00Z').toLocaleDateString('en-NG', { day: 'numeric', month: 'short', timeZone: 'UTC' }) : '';
+    return `<svg class="fn-chart" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Performance chart">${grid}${lines}</svg>
+      <div class="fn-axis"><span>${short(first)}</span><span>${short(last)}</span></div>
+      <div class="legend">${keys.map(k => `<span><i style="background:${k.color}"></i>${escapeHtml(k.label)}</span>`).join('')}</div>`;
+  }
+  const CLICK_SALE_KEYS = [{ k: 'clicks', color: '#4f46e5', label: 'Clicks' }, { k: 'sales', color: '#06b6d4', label: 'Book purchases' }];
+
 
   // ══ MindShift Publishing — author dashboard (same shell as the affiliate dashboard) ═══════════
   // Hash-routed: #overview #books #books/new #books/<id> #affiliate #affiliate/invite #sales #wallet #payouts #upcoming #settings
@@ -1219,6 +1247,7 @@ a.browse:hover svg{transform:translateX(2px);}
   function renderSales() {
     load('/api/publishing/earnings', () => api('/api/publishing/earnings'), (e) => {
       dataScreen({
+        tabs: salesTabs('sales'),
         title: 'Sales', file: 'royalties', sub: 'Every sale of your books and the royalty you earned.',
         rows: e.royalties, placeholder: 'Search book…', range: true,
         statuses: ['Pending', 'Confirmed', 'Refunded', 'Cancelled'], statusOf: r => r.status,
@@ -1311,8 +1340,98 @@ a.browse:hover svg{transform:translateX(2px);}
     });
   }
 
+  // ── Analytics (per book) + Abandoned checkout ──────────────────────────────
+  const salesTabs = (active) => `<div class="tabs"><a href="#sales" data-go="#sales" class="${active === 'sales' ? 'on' : ''}">Sales</a><a href="#abandoned" data-go="#abandoned" class="${active === 'abandoned' ? 'on' : ''}">Abandoned Checkout</a></div>`;
+  const VIEW_SALE_KEYS = [{ k: 'views', color: '#4f46e5', label: 'Views' }, { k: 'sales', color: '#06b6d4', label: 'Book purchases' }];
+  let analyticsCustom = { from: '', to: '' };
+  const pctOf = (r) => (Math.round((Number(r) || 0) * 1000) / 10) + '%';
+
+  function renderAnalytics(rangeKey) {
+    rangeKey = rangeKey || '30d';
+    const qs = rangeKey === 'custom' ? `?range=custom&from=${analyticsCustom.from}&to=${analyticsCustom.to}` : `?range=${rangeKey}`;
+    load('/api/publishing/analytics' + qs, () => api('/api/publishing/analytics' + qs), (d) => {
+      const m = d.metrics, FILTERS = [['7d', 'Last 7 days'], ['30d', 'Last 30 days'], ['90d', 'Last 90 days'], ['all', 'All time'], ['custom', 'Custom dates']];
+      const maxRoy = Math.max(1, ...d.products.map(p => p.royalty));
+      const top = Math.max(1, m.views, m.checkouts, m.sales);
+      const bar = (label, v, color) => `<div class="hbar"><div class="hbar-top"><span>${label}</span><span>${nf.format(v)}</span></div><div class="prog" style="margin-top:0"><i style="width:${v ? Math.max(3, Math.round(v / top * 100)) : 0}%;${color ? `background:${color}` : ''}"></i></div></div>`;
+      main.innerHTML = `
+        ${hero('Analytics', 'How your books perform', 'Tracked per book. Each visitor counts once a day.')}
+        <div class="ds-range"><span>${DS_ICON.cal}</span><select id="anRange">${FILTERS.map(f => `<option value="${f[0]}" ${d.range.key === f[0] ? 'selected' : ''}>${f[1]}</option>`).join('')}</select></div>
+        ${d.range.key === 'custom' ? `
+          <div class="custom-range">
+            <div class="field"><label for="cFrom">From</label><input id="cFrom" type="date" value="${escapeHtml(d.range.from)}"></div>
+            <div class="field"><label for="cTo">To</label><input id="cTo" type="date" value="${escapeHtml(d.range.to)}"></div>
+            <button type="button" class="save-btn" id="cApply">Apply</button>
+          </div>` : ''}
+        <div class="metric-grid">
+          <div class="metric"><div class="v">${nf.format(m.views)}</div><div class="l">Book Page Views</div></div>
+          <div class="metric"><div class="v">${nf.format(m.checkouts)}</div><div class="l">Checkouts Started</div></div>
+          <div class="metric"><div class="v">${nf.format(m.sales)}</div><div class="l">Book Purchases</div></div>
+          <div class="metric"><div class="v">${pctOf(m.conversionRate)}</div><div class="l">Conversion Rate</div></div>
+          <div class="metric"><div class="v">${money(m.revenue)}</div><div class="l">Sales Value</div></div>
+          <div class="metric"><div class="v">${money(m.royalty)}</div><div class="l">Royalties Earned</div></div>
+        </div>
+        <div class="fn-card blk">
+          <div class="fn-tag">Performance over time</div>
+          ${m.views || m.sales ? lineChart(d.series, VIEW_SALE_KEYS) : `<div class="fn-empty">No activity in this period.</div>`}
+        </div>
+        <div class="fn-card blk">
+          <div class="fn-tag">From page view to purchase</div>
+          ${m.views || m.checkouts || m.sales ? bar('Viewed a book page', m.views) + bar('Started checkout', m.checkouts) + bar('Bought', m.sales, '#0a8f5b')
+            + `<div class="ds-s" style="margin-top:6px">${pctOf(m.checkoutRate)} of visitors start checkout, and ${pctOf(m.conversionRate)} buy.</div>` : `<div class="fn-empty">No activity in this period.</div>`}
+        </div>
+        <div class="fn-card blk">
+          <div class="fn-tag">Book performance</div>
+          ${d.products.length ? d.products.map(p => `
+            <div class="hbar"><div class="hbar-top"><span>${escapeHtml(p.title)}</span><span>${money(p.royalty)}</span></div>
+            <div class="prog" style="margin-top:0"><i style="width:${Math.max(3, Math.round(p.royalty / maxRoy * 100))}%"></i></div></div>`).join('') : `<div class="fn-empty">No book activity in this period.</div>`}
+        </div>
+        <div class="fn-card blk">
+          <div class="fn-tag">By book</div>
+          ${d.products.length ? `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Book</th><th>Views</th><th>Checkouts</th><th>Sales</th><th>Royalty</th></tr></thead><tbody>
+            ${d.products.map(p => `<tr><td title="${escapeHtml(p.title)}">${escapeHtml(p.title)}</td><td>${nf.format(p.views)}</td><td>${nf.format(p.checkouts)}</td><td>${nf.format(p.sales)}</td><td>${money(p.royalty)}</td></tr>`).join('')}
+          </tbody></table></div>` : `<div class="fn-empty">Nothing to show yet.</div>`}
+        </div>
+        <div class="fn-card blk" style="margin-bottom:40px">
+          <div class="fn-tag">Affiliates selling your books · all time</div>
+          ${d.affiliates.length ? `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Affiliate</th><th>Clicks</th><th>Sales</th><th>Commission</th></tr></thead><tbody>
+            ${d.affiliates.map(a => `<tr><td>${escapeHtml(a.name)}${a.invited ? ' <span class="tag">Invited</span>' : ''}</td><td>${nf.format(a.clicks)}</td><td>${nf.format(a.sales)}</td><td>${money(a.commission)}</td></tr>`).join('')}
+          </tbody></table></div>` : `<div class="fn-empty">No affiliates yet. Turn affiliates on for a book in <a href="#affiliate" data-go="#affiliate" style="color:var(--indigo);font-weight:700">Affiliate</a>.</div>`}
+        </div>`;
+      document.getElementById('anRange').addEventListener('change', (e) => {
+        const r = e.target.value;
+        if (r === 'custom') analyticsCustom = { from: new Date(Date.now() - 29 * 86400000).toISOString().slice(0, 10), to: new Date().toISOString().slice(0, 10) };
+        renderAnalytics(r);
+      });
+      const apply = document.getElementById('cApply');
+      if (apply) apply.addEventListener('click', () => { analyticsCustom = { from: document.getElementById('cFrom').value, to: document.getElementById('cTo').value }; renderAnalytics('custom'); });
+    });
+  }
+
+  function renderAbandoned() {
+    load('/api/publishing/abandoned', () => api('/api/publishing/abandoned'), (d) => {
+      dataScreen({
+        tabs: salesTabs('abandoned'),
+        title: 'Abandoned Checkout', file: 'abandoned-checkouts', sub: 'People who started checkout for one of your books but didn’t finish. We don’t show who they are.',
+        rows: d.rows, placeholder: 'Search book…', range: true,
+        statuses: ['Abandoned', 'In progress'], statusOf: r => r.status, dateOf: r => r.startedAt, searchText: r => r.title,
+        empty: 'No abandoned checkouts. Nice.',
+        before: d.recovered ? `<div class="note" style="margin-top:0">${nf.format(d.recovered)} buyer${d.recovered === 1 ? '' : 's'} left, then came back and bought — those aren’t counted here.</div>` : '',
+        sorts: [
+          { k: 'new', label: 'Newest first', cmp: (a, b) => dsDate(b.startedAt) - dsDate(a.startedAt) },
+          { k: 'old', label: 'Oldest first', cmp: (a, b) => dsDate(a.startedAt) - dsDate(b.startedAt) },
+          { k: 'high', label: 'Highest amount', cmp: (a, b) => b.amount - a.amount }
+        ],
+        summary: (rs) => [['Abandoned', nf.format(rs.filter(r => r.status === 'Abandoned').length)], ['Potential Sales', money(rs.filter(r => r.status === 'Abandoned').reduce((t, r) => t + r.amount, 0))],
+                          ['In Progress', nf.format(rs.filter(r => r.status === 'In progress').length)], ['Recovered', nf.format(d.recovered)]],
+        row: r => dsRow(escapeHtml(r.title), `Started ${fmtDateTime(r.startedAt)}`, money(r.amount), pill(r.status)),
+        exportCols: [['Started', r => r.startedAt], ['Book', r => r.title], ['Amount', r => r.amount], ['Status', r => r.status]]
+      });
+    });
+  }
+
   // ── Router ──
-  const VIEWS = ['overview', 'books', 'affiliate', 'sales', 'wallet', 'payouts', 'upcoming', 'settings'];
+  const VIEWS = ['overview', 'books', 'affiliate', 'analytics', 'sales', 'abandoned', 'wallet', 'payouts', 'upcoming', 'settings'];
   function parseHash() {
     const parts = (location.hash || '').replace(/^#/, '').split('/');
     return { view: VIEWS.includes(parts[0]) ? parts[0] : 'overview', arg: parts[1] ? decodeURIComponent(parts[1]) : null };
@@ -1328,7 +1447,9 @@ a.browse:hover svg{transform:translateX(2px);}
     if (view === 'overview') return renderOverview();
     if (view === 'books') return arg ? renderBookForm(arg) : renderBooks();
     if (view === 'affiliate') return renderAffiliate(arg);
+    if (view === 'analytics') return renderAnalytics(arg || '30d');
     if (view === 'sales') return renderSales();
+    if (view === 'abandoned') return renderAbandoned();
     if (view === 'wallet') return renderWallet();
     if (view === 'payouts') return renderPayouts();
     if (view === 'upcoming') return renderUpcoming();
