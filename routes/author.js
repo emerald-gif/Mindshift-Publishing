@@ -7,6 +7,7 @@ const crypto = require('crypto');
 const { admin, db, requireUser, BREVO_API_KEY, BREVO_SENDER_NAME, BREVO_SENDER_EMAIL, MIN_PAYOUT, nextMondayISO } = require('../lib/shared');
 const { CATEGORIES, BY_CODE } = require('../lib/categories');
 const cloud = require('../lib/cloudinary');
+const LANGUAGES = ['English', 'French', 'Yoruba', 'Igbo', 'Hausa', 'Nigerian Pidgin', 'Swahili', 'Arabic', 'Portuguese', 'Spanish', 'Other'];
 const MAX_PDF_MB = Number(process.env.MAX_PDF_MB || 10);   // Cloudinary's raw-file limit on the free plan
 
 const router = express.Router();
@@ -20,18 +21,18 @@ const wrap = (fn, msg) => async (req, res) => {
   try { await fn(req, res); } catch (e) { console.error(req.method, req.path, e); if (!res.headersSent) res.status(500).json({ error: msg }); }
 };
 
-// Platform terms (settings/publishing). Defaults: authors keep 90% of each sale, 7-day hold.
+// Platform terms (settings/publishing). Defaults: authors keep 90% of each sale; royalties stay Pending for 24 hours.
 async function getTerms() {
   let s = {};
   try { const d = await db.collection('settings').doc('publishing').get(); if (d.exists) s = d.data() || {}; } catch (e) {}
   const r = Number(s.authorRoyaltyRate);
-  return { royaltyRate: Number.isFinite(r) && r >= 0.1 && r <= 0.95 ? r : 0.90, holdDays: Number.isFinite(Number(s.royaltyHoldDays)) ? Number(s.royaltyHoldDays) : 7 };
+  return { royaltyRate: Number.isFinite(r) && r >= 0.1 && r <= 0.95 ? r : 0.90, holdDays: Number.isFinite(Number(s.royaltyHoldDays)) ? Number(s.royaltyHoldDays) : 1 };
 }
 
 // ── Categories (public) ───────────────────────────────────────────────────
 router.get('/api/publishing/categories', (req, res) => {
   res.set('Cache-Control', 'public, max-age=3600');
-  res.json({ categories: CATEGORIES });
+  res.json({ categories: CATEGORIES, languages: LANGUAGES });
 });
 
 // ── Author profile ────────────────────────────────────────────────────────
@@ -60,47 +61,83 @@ router.get('/api/publishing/me', requireUser, wrap(async (req, res) => {
   });
 }, 'Could not load your author account.'));
 
+// No sign-up form: the author profile is created from the account they're signed in with.
+// The display name defaults to the account name and can be changed while preparing a book (or below).
 router.post('/api/publishing/join', requireUser, wrap(async (req, res) => {
-  const penName = String((req.body || {}).penName || '').trim().slice(0, 60);
-  const phone = String((req.body || {}).phone || '').trim().slice(0, 30);
-  if (penName.length < 2) return res.status(400).json({ error: 'Enter the name readers will see on your books.' });
-  if (!/^[+\d][\d\s()-]{6,}$/.test(phone)) return res.status(400).json({ error: 'Enter a valid phone number.' });
   const ref = db.collection('authors').doc(req.uid);
   if ((await ref.get()).exists) return res.json({ ok: true, existing: true });
   const user = await db.collection('users').doc(req.uid).get();
+  const u = user.exists ? user.data() : {};
+  let name = String(u.name || u.displayName || req.userName || '').trim();
+  if (name.length < 2) name = String(req.userEmail || '').split('@')[0] || 'Author';
+  name = name.slice(0, 60);
   await ref.set({
-    uid: req.uid, penName, name: (user.exists && user.data().name) || req.userName || penName, email: req.userEmail, phone,
+    uid: req.uid, penName: name, name: name, email: req.userEmail, phone: null,
     bank: null, status: 'active', sales: 0, earned: 0, paidOut: 0, pendingPayout: 0, pendingRoyalty: 0, createdAt: TS.now()
   });
   res.json({ ok: true });
 }, 'Could not set up your author profile.'));
 
+// The name readers see on the book. Also updates the author name on all their books.
+router.put('/api/publishing/profile', requireUser, wrap(async (req, res) => {
+  const me = await loadAuthor(req, res); if (!me) return;
+  const penName = String((req.body || {}).penName || '').trim().slice(0, 60);
+  if (penName.length < 2) return res.status(400).json({ error: 'Enter the name readers should see (at least 2 letters).' });
+  await me.ref.update({ penName });
+  const books = await db.collection('authorBooks').where('authorUid', '==', req.uid).limit(400).get();
+  if (!books.empty) { const batch = db.batch(); books.forEach(d => batch.update(d.ref, { authorName: penName })); await batch.commit(); }
+  res.json({ ok: true, penName });
+}, 'Could not update your name.'));
+
 // ── Books ─────────────────────────────────────────────────────────────────
-// Categories are the SAME general categories as the main site (lib/categories.js). A book has one category
-// and up to 3 of that category's sub-topics.
-function cleanBook(body, a) {
-  const b = body || {};
-  const title = String(b.title || '').trim().slice(0, 140);
-  if (title.length < 2) return { error: 'Add a title.' };
-  const cat = BY_CODE[String(b.categoryCode || '')];
-  if (!cat) return { error: 'Pick a category.' };
-  const subs = (Array.isArray(b.subcategories) ? b.subcategories : []).map(String).filter(x => cat.sub.includes(x));
-  const price = Math.round(Number(b.priceNGN));
-  if (!Number.isFinite(price) || price < 500 || price > 1000000) return { error: 'Price must be between ₦500 and ₦1,000,000.' };
-  const coverUrl = String(b.coverUrl || '').trim();
-  if (coverUrl && !/^https:\/\/\S+$/i.test(coverUrl)) return { error: 'The cover link must start with https://' };
-  return { value: {
-    title, subtitle: String(b.subtitle || '').trim().slice(0, 200), description: String(b.description || '').trim().slice(0, 4000),
-    categoryCode: cat.code, categoryLabel: cat.label, subcategories: [...new Set(subs)].slice(0, 3),
-    priceNGN: price, coverUrl: coverUrl || null, authorName: a.penName
-  } };
-}
+// Created as an empty draft the moment the author starts, then saved step by step (autosave), so nothing is lost.
+// Saving is lenient (any field, any time). Sending for review is strict: everything must be complete.
+// Categories are the SAME general categories as the main site (lib/categories.js): one category + up to 3 topics.
+const STEPS = 6;
 const bookDto = (id, b) => ({
-  id, title: b.title, subtitle: b.subtitle || '', description: b.description || '', categoryCode: b.categoryCode, categoryLabel: b.categoryLabel,
-  subcategories: b.subcategories || [], priceNGN: b.priceNGN, coverUrl: b.coverUrl || null, status: b.status || 'draft', sales: b.sales || 0,
-  reviewNote: b.reviewNote || null, hasManuscript: !!(b.manuscript && b.manuscript.publicId), manuscriptKB: b.manuscript && b.manuscript.bytes ? Math.round(b.manuscript.bytes / 1024) : null, manuscriptName: b.manuscript ? b.manuscript.name || null : null,
+  id, title: b.title || '', subtitle: b.subtitle || '', description: b.description || '', language: b.language || 'English',
+  categoryCode: b.categoryCode || '', categoryLabel: b.categoryLabel || '', subcategories: b.subcategories || [], keywords: b.keywords || [],
+  priceNGN: b.priceNGN || null, coverUrl: b.coverUrl || null, status: b.status || 'draft', sales: b.sales || 0,
+  authorName: b.authorName || '', wizardStep: Number.isInteger(b.wizardStep) ? b.wizardStep : 0,
+  copyrightConfirmed: !!(b.copyright && b.copyright.confirmed), reviewNote: b.reviewNote || null,
+  hasManuscript: !!(b.manuscript && b.manuscript.publicId), manuscriptKB: b.manuscript && b.manuscript.bytes ? Math.round(b.manuscript.bytes / 1024) : null, manuscriptName: b.manuscript ? b.manuscript.name || null : null,
   affiliateEnabled: b.affiliateEnabled === true, affiliatePercent: b.affiliateRate ? Math.round(b.affiliateRate * 1000) / 10 : null
 });
+
+// Validates only the fields that were sent. `strict` (book already in review / on sale) forbids blanking required fields.
+function patchBook(body, current, strict) {
+  const b = body || {}, u = {};
+  const bad = (error) => ({ error });
+  if ('title' in b) { const t = String(b.title || '').trim().slice(0, 140); if (strict && t.length < 2) return bad('A book needs a title.'); u.title = t; }
+  if ('subtitle' in b) u.subtitle = String(b.subtitle || '').trim().slice(0, 200);
+  if ('description' in b) { const d = String(b.description || '').trim().slice(0, 4000); if (strict && d.length < 30) return bad('Add a description (at least a couple of sentences).'); u.description = d; }
+  if ('language' in b) { if (!LANGUAGES.includes(String(b.language))) return bad('Pick the language your book is written in.'); u.language = String(b.language); }
+  let catCode = 'categoryCode' in b ? String(b.categoryCode || '') : current.categoryCode;
+  if ('categoryCode' in b) {
+    if (!catCode) { if (strict) return bad('Pick a category.'); u.categoryCode = ''; u.categoryLabel = ''; u.subcategories = []; }
+    else if (!BY_CODE[catCode]) return bad('Pick a category from the list.');
+    else { u.categoryCode = catCode; u.categoryLabel = BY_CODE[catCode].label; if (catCode !== current.categoryCode && !('subcategories' in b)) u.subcategories = []; }
+  }
+  if ('subcategories' in b || (u.subcategories === undefined && 'categoryCode' in b && catCode)) {
+    const cat = BY_CODE[catCode];
+    if ('subcategories' in b) u.subcategories = cat ? [...new Set((Array.isArray(b.subcategories) ? b.subcategories : []).map(String).filter(x => cat.sub.includes(x)))].slice(0, 3) : [];
+  }
+  if ('keywords' in b) {
+    const seen = new Set(), out = [];
+    for (const k of (Array.isArray(b.keywords) ? b.keywords : [])) {
+      const t = String(k || '').trim().replace(/\s+/g, ' ').slice(0, 50); const key = t.toLowerCase();
+      if (t && !seen.has(key)) { seen.add(key); out.push(t); }
+    }
+    u.keywords = out.slice(0, 7);
+  }
+  if ('priceNGN' in b) {
+    if (b.priceNGN === '' || b.priceNGN == null) { if (strict) return bad('Set a price.'); u.priceNGN = null; }
+    else { const p = Math.round(Number(b.priceNGN)); if (!Number.isFinite(p) || p < 500 || p > 1000000) return bad('Price must be between ₦500 and ₦1,000,000.'); u.priceNGN = p; }
+  }
+  if ('copyrightConfirmed' in b) u.copyright = b.copyrightConfirmed === true ? { confirmed: true, at: TS.now() } : null;
+  if ('wizardStep' in b) { const w = Math.round(Number(b.wizardStep)); if (Number.isFinite(w) && w >= 0 && w < STEPS) u.wizardStep = w; }
+  return { update: u };
+}
 
 router.get('/api/publishing/books', requireUser, wrap(async (req, res) => {
   const me = await loadAuthor(req, res); if (!me) return;
@@ -109,23 +146,39 @@ router.get('/api/publishing/books', requireUser, wrap(async (req, res) => {
   res.json({ books });
 }, 'Could not load your books.'));
 
+// Starts a draft (empty). The dashboard then autosaves into it.
 router.post('/api/publishing/books', requireUser, wrap(async (req, res) => {
   const me = await loadAuthor(req, res); if (!me) return;
-  const c = cleanBook(req.body, me.data); if (c.error) return res.status(400).json({ error: c.error });
   const ref = db.collection('authorBooks').doc();   // auto id (20 chars) — also the product id used in affiliate links
-  await ref.set({ ...c.value, bookId: ref.id, authorUid: req.uid, status: 'draft', affiliateEnabled: false, affiliateRate: null, sales: 0, createdAt: TS.now(), updatedAt: TS.now() });
+  await ref.set({
+    bookId: ref.id, authorUid: req.uid, authorName: me.data.penName, title: '', subtitle: '', description: '', language: 'English',
+    categoryCode: '', categoryLabel: '', subcategories: [], keywords: [], priceNGN: null, coverUrl: null, wizardStep: 0,
+    status: 'draft', affiliateEnabled: false, affiliateRate: null, sales: 0, createdAt: TS.now(), updatedAt: TS.now()
+  });
   res.json({ ok: true, id: ref.id });
-}, 'Could not save your book.'));
+}, 'Could not start your book.'));
 
 router.put('/api/publishing/books/:id', requireUser, wrap(async (req, res) => {
   const me = await loadAuthor(req, res); if (!me) return;
   const ref = db.collection('authorBooks').doc(String(req.params.id));
   const snap = await ref.get();
   if (!snap.exists || snap.data().authorUid !== req.uid) return res.status(404).json({ error: 'Book not found.' });
-  const c = cleanBook(req.body, me.data); if (c.error) return res.status(400).json({ error: c.error });
-  await ref.update({ ...c.value, updatedAt: TS.now() });
+  const strict = !['draft', 'unpublished'].includes(snap.data().status || 'draft');
+  const r = patchBook(req.body, snap.data(), strict); if (r.error) return res.status(400).json({ error: r.error });
+  if (Object.keys(r.update).length) await ref.update({ ...r.update, updatedAt: TS.now() });
+  res.json({ ok: true, savedAt: new Date().toISOString() });
+}, 'Could not save your changes.'));
+
+// Only drafts that never sold can be deleted.
+router.delete('/api/publishing/books/:id', requireUser, wrap(async (req, res) => {
+  const me = await loadAuthor(req, res); if (!me) return;
+  const ref = db.collection('authorBooks').doc(String(req.params.id));
+  const snap = await ref.get();
+  if (!snap.exists || snap.data().authorUid !== req.uid) return res.status(404).json({ error: 'Book not found.' });
+  if ((snap.data().status || 'draft') !== 'draft' || (snap.data().sales || 0) > 0) return res.status(400).json({ error: 'Only unpublished drafts can be deleted.' });
+  await ref.delete();
   res.json({ ok: true });
-}, 'Could not save your book.'));
+}, 'Could not delete that draft.'));
 
 // ── Files: PDF + cover go straight to Cloudinary (signed upload) ──────────────────────────────
 // Manuscript = PRIVATE raw file (type 'authenticated'): nobody can open it by URL; the store streams it only to buyers.
@@ -175,13 +228,21 @@ router.put('/api/publishing/books/:id/cover', requireUser, wrap(async (req, res)
   res.json({ ok: true, url });
 }, 'Could not save your cover.'));
 
-// Author sends a finished book to MindShift for review. Needs a PDF and a cover.
+// Author sends a finished book to MindShift for review. Everything must be complete, including the copyright confirmation.
 router.post('/api/publishing/books/:id/submit', requireUser, wrap(async (req, res) => {
   const bk = await ownBook(req, res); if (!bk) return;
   const b = bk.data;
   if (!['draft', 'unpublished'].includes(b.status || 'draft')) return res.status(400).json({ error: b.status === 'review' ? 'This book is already in review.' : 'This book is already published.' });
-  if (!(b.manuscript && b.manuscript.publicId)) return res.status(400).json({ error: 'Upload your book PDF first.' });
-  if (!b.coverUrl) return res.status(400).json({ error: 'Add a cover image first.' });
+  const missing = [];
+  if (String(b.title || '').trim().length < 2) missing.push('title');
+  if (String(b.description || '').trim().length < 30) missing.push('description');
+  if (!b.language) missing.push('language');
+  if (!b.categoryCode) missing.push('category');
+  if (!(b.priceNGN >= 500)) missing.push('price');
+  if (!b.coverUrl) missing.push('cover');
+  if (!(b.manuscript && b.manuscript.publicId)) missing.push('PDF');
+  if (!(b.copyright && b.copyright.confirmed)) missing.push('copyright confirmation');
+  if (missing.length) return res.status(400).json({ error: 'Still needed: ' + missing.join(', ') + '.', missing });
   await bk.ref.update({ status: 'review', submittedAt: TS.now(), updatedAt: TS.now() });
   res.json({ ok: true });
 }, 'Could not submit your book.'));
