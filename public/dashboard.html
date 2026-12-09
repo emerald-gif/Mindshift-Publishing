@@ -457,6 +457,32 @@ a.browse:hover svg{transform:translateX(2px);}
 .field textarea{resize:vertical;min-height:110px;}
 .chipset{display:flex;flex-wrap:wrap;gap:8px;}
 .chipset .chip{flex:none;}
+.wz-top{display:flex;align-items:center;justify-content:space-between;padding:14px 22px 0;font-size:.82rem}
+.wz-exit{color:var(--indigo);font-weight:700;text-decoration:none}
+.wz-ind{font-size:.76rem;color:var(--c-sub2,#64748b)}.wz-ind.ok{color:#0a8f5b}.wz-ind.err{color:#c62828}
+.wz-steps{display:flex;gap:6px;overflow-x:auto;padding:12px 22px 4px;scrollbar-width:none}.wz-steps::-webkit-scrollbar{display:none}
+.wz-step{flex:none;display:flex;align-items:center;gap:7px;border:1px solid var(--c-line,#e2e8f0);background:var(--c-bg,#fff);color:var(--c-sub2,#64748b);border-radius:999px;padding:6px 12px 6px 6px;font:inherit;font-size:.76rem;font-weight:700;cursor:pointer}
+.wz-step .wz-dot{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:var(--c-line,#e2e8f0);color:var(--primary);font-size:.72rem}
+.wz-step.on{border-color:var(--indigo);color:var(--primary)}.wz-step.on .wz-dot{background:var(--indigo);color:#fff}
+.wz-step.done .wz-dot{background:#0a8f5b;color:#fff}
+.wz-bar{height:4px;border-radius:4px;background:var(--c-line,#e2e8f0);margin:10px 22px 0;overflow:hidden}.wz-bar i{display:block;height:100%;background:linear-gradient(90deg,#5b3df5,#06b6d4);border-radius:4px;transition:width .25s}
+.wz-meta{padding:8px 22px 0;font-size:.74rem;color:var(--c-sub2,#64748b)}
+#wzBody{padding:6px 22px 0}
+.wz-h{font-size:1.25rem;letter-spacing:-.02em;margin:10px 0 4px}.wz-p{font-size:.86rem;color:var(--c-sub2,#64748b);margin:0 0 14px;line-height:1.5}
+.wz-nav{display:flex;gap:10px;align-items:center;padding:16px 22px 40px}.wz-nav .save-btn{flex:1;margin:0}
+.wz-av{width:44px;height:44px;border-radius:50%;background:linear-gradient(135deg,#5b3df5,#06b6d4);color:#fff;display:grid;place-items:center;font-weight:800;font-size:1.1rem;flex:none}
+.wz-prev{margin-top:12px;padding:10px 12px;border-radius:10px;background:var(--c-line,#eef2f7);font-size:.84rem;display:flex;flex-direction:column;gap:2px}.wz-prev span{font-size:.7rem;color:var(--c-sub2,#64748b);text-transform:uppercase;letter-spacing:.04em}
+.kw-box{display:flex;flex-wrap:wrap;gap:6px;padding:8px;border:1.5px solid var(--c-line,#e2e8f0);border-radius:10px;background:var(--c-bg,#fff)}
+.kw-box input{flex:1;min-width:120px;border:0!important;outline:0!important;padding:6px!important;background:transparent!important}
+.kw{display:inline-flex;align-items:center;gap:4px;background:var(--c-ink-bg,#0f172a);color:#fff;border-radius:999px;padding:5px 6px 5px 11px;font-size:.78rem;font-weight:600}
+.kw button{border:0;background:rgba(255,255,255,.2);color:#fff;width:18px;height:18px;border-radius:50%;cursor:pointer;line-height:1;font-size:.8rem}
+.wz-roy{margin-top:14px;border-top:1px solid var(--c-line,#e2e8f0);padding-top:6px}
+.wz-row{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid var(--c-line,#e2e8f0);font-size:.88rem}
+.wz-row.total{font-size:1rem;border-bottom:0}.wz-row.total b{color:#0a8f5b;font-size:1.1rem}.wz-row.sub{font-size:.8rem;color:var(--c-sub2,#64748b)}
+.wz-tbl{font-size:.86rem}.wz-tr{display:flex;justify-content:space-between;padding:9px 0;border-top:1px solid var(--c-line,#e2e8f0)}.wz-th{font-size:.72rem;color:var(--c-sub2,#64748b);text-transform:uppercase;letter-spacing:.04em;border-top:0}
+.wz-chk{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--c-line,#e2e8f0);font-size:.86rem}.wz-chk>span:first-child{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:.75rem;font-weight:800;flex:none}
+.wz-chk.ok>span:first-child{background:#e6f6ee;color:#0a8f5b}.wz-chk.miss>span:first-child{background:#fdeaea;color:#c62828}.wz-chk .ds-btn{margin-left:auto;padding:5px 10px}
+.wz-copy{display:flex;gap:10px;align-items:flex-start;padding:14px;border:1.5px solid var(--c-line,#e2e8f0);border-radius:12px;font-size:.84rem;line-height:1.5;margin-bottom:12px;cursor:pointer}.wz-copy input{width:20px;height:20px;margin-top:2px;flex:none}
 </style>
 </head>
 <body data-large-title>
@@ -706,7 +732,7 @@ a.browse:hover svg{transform:translateX(2px);}
 
   // ══ MindShift Publishing — author dashboard (same shell as the affiliate dashboard) ═══════════
   // Hash-routed: #overview #books #books/new #books/<id> #affiliate #affiliate/invite #sales #wallet #payouts #upcoming #settings
-  let TERMS = { royaltyPercent: 90, holdDays: 7 };
+  let TERMS = { royaltyPercent: 90, holdDays: 1 };
   let CATS = null, BOOKS = null;
   const ROY = () => TERMS.royaltyPercent || 90;
   const bookStatus = (s) => ({ draft: 'Draft', review: 'In review', published: 'Published', unpublished: 'Unpublished' }[s] || 'Draft');
@@ -717,7 +743,6 @@ a.browse:hover svg{transform:translateX(2px);}
     main.insertAdjacentHTML('afterbegin', `<div class="susp-banner" id="suspBanner" role="alert"><b>Your author account is suspended</b>
       <p>Payouts are paused while it’s suspended. Your earnings history and balance are safe. <a href="mailto:${SUPPORT_EMAIL}?subject=Author%20account%20suspended">Contact support</a></p></div>`);
   }
-  async function loadCats() { if (!CATS) CATS = (await api('/api/publishing/categories')).categories; return CATS; }
   async function loadBooks() { BOOKS = (await api('/api/publishing/books')).books; return BOOKS; }
   async function refreshMe() { const d = await api('/api/publishing/me'); AUTHOR = d.author; TERMS = d.terms || TERMS; return AUTHOR; }
   const bust = (...keys) => keys.forEach(k => { delete API_CACHE[k]; });
@@ -731,26 +756,6 @@ a.browse:hover svg{transform:translateX(2px);}
   const section = (title, rows, emptyMsg, link) => `
     <div class="ds-sec"><span>${title}</span>${link ? `<a href="${link}" data-go="${link}">View all</a>` : ''}</div>
     <div class="ds-stack">${rows.length ? rows.join('') : `<div class="ds-empty">${emptyMsg}</div>`}</div>`;
-
-  // ── First visit: become an author ──
-  function renderJoin() {
-    main.innerHTML = `
-      ${hero('Welcome', 'Become an author', `Publish your ebooks on MindShift. You keep ${ROY()}% of every sale.`)}
-      <div class="card" style="margin-top:20px;margin-bottom:40px">
-        <div class="field"><label for="jPen">Author / pen name</label><input id="jPen" maxlength="60" autocomplete="name" placeholder="The name readers will see"></div>
-        <div class="field"><label for="jPhone">Phone number</label><input id="jPhone" type="tel" autocomplete="tel" placeholder="e.g. 0801 234 5678"></div>
-        <div class="save-msg" id="jMsg"></div>
-        <button type="button" class="save-btn" id="jBtn">Continue</button>
-      </div>`;
-    document.getElementById('jBtn').addEventListener('click', async (e) => {
-      const btn = e.currentTarget, msg = document.getElementById('jMsg');
-      btn.disabled = true; btn.textContent = 'Please wait…'; msg.className = 'save-msg';
-      try {
-        await api('/api/publishing/join', { method: 'POST', body: { penName: document.getElementById('jPen').value, phone: document.getElementById('jPhone').value } });
-        location.reload();
-      } catch (err) { msg.textContent = err.message; msg.className = 'save-msg err'; btn.disabled = false; btn.textContent = 'Continue'; }
-    });
-  }
 
   // ── Overview ──
   function renderOverview() {
@@ -782,93 +787,52 @@ a.browse:hover svg{transform:translateX(2px);}
     });
   }
 
-  // ── Books (categories = the general MindShift categories) ──
+  // ── Books: list + step-by-step "Add a book" (autosaves; categories = the general MindShift categories) ──
+  const STEP_NAMES = ['Creator profile', 'Book details', 'Categories & keywords', 'Cover & PDF', 'Pricing & royalty', 'Review & submit'];
+  const LAST = STEP_NAMES.length - 1;
+  let LANGS = ['English'];
+  const holdText = (d) => d === 0 ? 'immediately' : d === 1 ? '24 hours' : d + ' days';
+  const draftBlank = (b) => !b.title && !b.categoryCode && !b.priceNGN && !b.hasManuscript && !b.coverUrl && !b.description;
+  async function loadCats() { if (!CATS) { const d = await api('/api/publishing/categories'); CATS = d.categories; LANGS = d.languages || LANGS; } return CATS; }
+
   function renderBooks() {
     load(async () => { await loadCats(); return { books: await loadBooks() }; }, (d) => {
       dataScreen({
-        title: 'Books', file: 'books', sub: 'Your ebooks. Drafts stay private until MindShift publishes them.',
+        title: 'Books', file: 'books', sub: 'Your ebooks. Unfinished books are saved as drafts so you can pick up where you stopped.',
         before: `<div class="qa-row"><a class="qa primary" href="#books/new" data-go="#books/new">Add a Book</a></div>`,
         rows: d.books, placeholder: 'Search your books…',
         statuses: ['Draft', 'In review', 'Published', 'Unpublished'], statusOf: r => bookStatus(r.status),
         searchText: r => `${r.title} ${r.categoryLabel}`, empty: 'No books yet. Tap “Add a Book” to start.',
         sorts: [
-          { k: 'az', label: 'Title A–Z', cmp: (a, b) => a.title.localeCompare(b.title) },
+          { k: 'az', label: 'Title A–Z', cmp: (a, b) => (a.title || '').localeCompare(b.title || '') },
           { k: 'sold', label: 'Most sold', cmp: (a, b) => b.sales - a.sales },
-          { k: 'high', label: 'Highest price', cmp: (a, b) => b.priceNGN - a.priceNGN }
+          { k: 'high', label: 'Highest price', cmp: (a, b) => (b.priceNGN || 0) - (a.priceNGN || 0) }
         ],
         summary: (rs) => [['Books', nf.format(rs.length)], ['Published', nf.format(rs.filter(r => r.status === 'published').length)], ['Copies Sold', nf.format(rs.reduce((t, r) => t + r.sales, 0))], ['Drafts', nf.format(rs.filter(r => r.status === 'draft').length)]],
-        row: r => `<div class="pcard"><div class="pc-top">
+        row: r => {
+          const draft = r.status === 'draft';
+          return `<div class="pcard"><div class="pc-top">
           ${safeUrl(r.coverUrl) ? `<img class="pc-cover" src="${escapeHtml(r.coverUrl)}" alt="" loading="lazy">` : `<div class="pc-cover"></div>`}
-          <div class="pc-info"><div class="pc-title">${escapeHtml(r.title)}</div><div class="pc-meta">${escapeHtml(r.categoryLabel)} · ${nf.format(r.sales)} sold</div><div class="pc-price">${money(r.priceNGN)}</div></div>
+          <div class="pc-info"><div class="pc-title">${escapeHtml(r.title || 'Untitled book')}</div>
+          <div class="pc-meta">${r.categoryLabel ? escapeHtml(r.categoryLabel) + ' · ' : ''}${nf.format(r.sales)} sold</div>
+          ${r.priceNGN ? `<div class="pc-price">${money(r.priceNGN)}</div>` : ''}</div>
           ${pill(bookStatus(r.status))}</div>
-          <div class="pc-earn"><span class="tag">You earn ${ROY()}%</span>${r.affiliateEnabled ? `<span class="tag">Affiliate ${r.affiliatePercent}%</span>` : ''}</div>
-          <button type="button" class="save-btn" data-edit="${escapeHtml(r.id)}">Edit details</button></div>`,
+          ${draft ? `<div class="pc-earn"><span class="tag">Step ${r.wizardStep + 1} of ${STEP_NAMES.length} · ${escapeHtml(STEP_NAMES[r.wizardStep] || '')}</span></div>`
+                  : `<div class="pc-earn"><span class="tag">You earn ${ROY()}%</span>${r.affiliateEnabled ? `<span class="tag">Affiliate ${r.affiliatePercent}%</span>` : ''}</div>`}
+          <div style="display:flex;gap:8px;margin-top:10px"><button type="button" class="save-btn" style="margin:0;flex:1" data-edit="${escapeHtml(r.id)}">${draft ? 'Continue' : 'Edit details'}</button>
+          ${draft && !r.sales ? `<button type="button" class="ds-btn" data-del="${escapeHtml(r.id)}">Delete</button>` : ''}</div></div>`;
+        },
         exportCols: [['Title', r => r.title], ['Category', r => r.categoryLabel], ['Price', r => r.priceNGN], ['Status', r => bookStatus(r.status)], ['Sold', r => r.sales]]
       });
-      document.getElementById('dsList').addEventListener('click', (e) => { const b = e.target.closest('[data-edit]'); if (b) go('#books/' + encodeURIComponent(b.dataset.edit)); });
-    });
-  }
-
-  async function renderBookForm(id) {
-    skeleton();
-    try { await Promise.all([loadCats(), loadBooks()]); } catch (err) { return showError(err, () => renderBookForm(id)); }
-    const b = id === 'new' ? null : BOOKS.find(x => x.id === id);
-    if (id !== 'new' && !b) { go('#books'); return; }
-    const st = { cat: b ? b.categoryCode : '', subs: b ? b.subcategories.slice() : [] };
-    main.innerHTML = `
-      ${hero('Books', b ? 'Edit book' : 'Add a book', 'Pick the category readers will find it under.')}
-      <div class="card" style="margin-top:20px;margin-bottom:40px">
-        <div class="field"><label for="bT">Title</label><input id="bT" maxlength="140" value="${escapeHtml(b ? b.title : '')}"></div>
-        <div class="field"><label for="bS">Subtitle (optional)</label><input id="bS" maxlength="200" value="${escapeHtml(b ? b.subtitle : '')}"></div>
-        <div class="field"><label for="bD">Description</label><textarea id="bD" maxlength="4000" rows="5">${escapeHtml(b ? b.description : '')}</textarea></div>
-        <div class="field"><label>Category</label><div class="chipset" id="bCats"></div></div>
-        <div class="field" id="bSubW"></div>
-        <div class="field"><label for="bP">Price (₦)</label><input id="bP" type="number" inputmode="numeric" min="500" value="${escapeHtml(b ? b.priceNGN : '')}"><div class="ds-s" id="bKeep" style="margin-top:6px"></div></div>
-        <input id="bC" type="hidden" value="${escapeHtml(b && b.coverUrl ? b.coverUrl : '')}">
-        <div class="save-msg" id="bMsg"></div>
-        <button type="button" class="save-btn" id="bBtn">Save book</button>
-      </div>
-      ${b ? `<div class="card" style="margin-bottom:12px">
-        <div class="card-title">Cover image</div>
-        <div id="fCoverPrev">${safeUrl(b.coverUrl) ? `<img src="${escapeHtml(b.coverUrl)}" alt="" style="width:110px;border-radius:10px;margin-bottom:10px">` : ''}</div>
-        <div class="field"><input id="fCoverIn" type="file" accept="image/*"></div>
-        <div class="ds-s" id="fCoverS">JPG or PNG, up to 5MB. A tall cover (2:3) looks best.</div>
-      </div>
-      <div class="card" style="margin-bottom:12px">
-        <div class="card-title">Book PDF</div>
-        <div class="ds-s" id="fPdfCur" style="margin-bottom:10px">${b.hasManuscript ? `Uploaded${b.manuscriptName ? ' · ' + escapeHtml(b.manuscriptName) : ''}${b.manuscriptKB ? ' · ' + (b.manuscriptKB / 1024).toFixed(1) + ' MB' : ''}. Choose a new file to replace it.` : 'No PDF uploaded yet.'}</div>
-        <div class="field"><input id="fPdfIn" type="file" accept="application/pdf,.pdf"></div>
-        <div class="ds-s" id="fPdfS">Readers receive this file after they buy. It’s stored privately.</div>
-      </div>
-      ${b.status === 'draft' || b.status === 'unpublished' ? `<div class="card" style="margin-bottom:40px">
-        <div class="card-title">Send for review</div>
-        ${b.reviewNote ? `<div class="note" style="margin-bottom:10px"><b>Note from MindShift:</b> ${escapeHtml(b.reviewNote)}</div>` : ''}
-        <div class="ds-s" style="margin-bottom:10px">When your details, cover and PDF are ready, send the book to MindShift. Once approved it goes on sale.</div>
-        <div class="save-msg" id="sMsg"></div><button type="button" class="save-btn" id="sBtn">Send for review</button>
-      </div>` : `<div class="note" style="margin-bottom:40px">${b.status === 'review' ? 'This book is in review. We’ll publish it once it’s approved.' : 'This book is published and on sale.'}</div>`}` : `<div class="note" style="margin-bottom:40px">Save the book first, then you can upload its cover and PDF.</div>`}`;
-    const paint = () => {
-      document.getElementById('bCats').innerHTML = CATS.map(c => `<button type="button" class="chip ${c.code === st.cat ? 'on' : ''}" data-c="${c.code}">${c.emoji} ${escapeHtml(c.label)}</button>`).join('');
-      const cat = CATS.find(c => c.code === st.cat);
-      document.getElementById('bSubW').innerHTML = cat ? `<label>Topics (up to 3)</label><div class="chipset">${cat.sub.map(s => `<button type="button" class="chip ${st.subs.includes(s) ? 'on' : ''}" data-s="${escapeHtml(s)}">${escapeHtml(s)}</button>`).join('')}</div>` : '';
-    };
-    const keep = () => { const p = Number(document.getElementById('bP').value); document.getElementById('bKeep').textContent = p >= 500 ? `You earn about ${money(p * ROY() / 100)} per sale (${ROY()}%).` : ''; };
-    paint(); keep(); if (b) wireUploads(b);
-    document.getElementById('bP').addEventListener('input', keep);
-    main.addEventListener('click', function h(e) {
-      if (!document.getElementById('bCats')) { main.removeEventListener('click', h); return; }
-      const c = e.target.closest('[data-c]'), s = e.target.closest('[data-s]');
-      if (c) { if (st.cat !== c.dataset.c) { st.cat = c.dataset.c; st.subs = []; } paint(); }
-      if (s) { const i = st.subs.indexOf(s.dataset.s); if (i >= 0) st.subs.splice(i, 1); else if (st.subs.length < 3) st.subs.push(s.dataset.s); paint(); }
-    });
-    document.getElementById('bBtn').addEventListener('click', async (e) => {
-      const btn = e.currentTarget, msg = document.getElementById('bMsg');
-      btn.disabled = true; btn.textContent = 'Saving…'; msg.className = 'save-msg';
-      try {
-        const saved = await api(b ? '/api/publishing/books/' + encodeURIComponent(b.id) : '/api/publishing/books', { method: b ? 'PUT' : 'POST', body: {
-          title: document.getElementById('bT').value, subtitle: document.getElementById('bS').value, description: document.getElementById('bD').value,
-          categoryCode: st.cat, subcategories: st.subs, priceNGN: document.getElementById('bP').value, coverUrl: document.getElementById('bC').value } });
-        bust('/api/publishing/overview'); go(b ? '#books' : '#books/' + saved.id);   // new book -> straight to its upload page
-      } catch (err) { msg.textContent = err.message; msg.className = 'save-msg err'; btn.disabled = false; btn.textContent = 'Save book'; }
+      document.getElementById('dsList').addEventListener('click', async (e) => {
+        const ed = e.target.closest('[data-edit]'); if (ed) return go('#books/' + encodeURIComponent(ed.dataset.edit));
+        const del = e.target.closest('[data-del]');
+        if (del && confirm('Delete this draft? This can’t be undone.')) {
+          del.disabled = true;
+          try { await api('/api/publishing/books/' + encodeURIComponent(del.dataset.del), { method: 'DELETE' }); bust('/api/publishing/overview'); renderBooks(); }
+          catch (err) { del.disabled = false; alert(err.message); }
+        }
+      });
     });
   }
 
@@ -886,34 +850,283 @@ a.browse:hover svg{transform:translateX(2px);}
       x.send(fd);
     }));
   }
-  function wireUploads(b) {
-    const cin = document.getElementById('fCoverIn'), pin = document.getElementById('fPdfIn'), sb = document.getElementById('sBtn');
-    if (cin) cin.addEventListener('change', async () => {
-      const f = cin.files[0]; if (!f) return; const s = document.getElementById('fCoverS'); s.className = 'ds-s';
+
+  let wzVis = null;   // visibilitychange handler of the open wizard (flushes unsaved edits when the tab is hidden)
+
+  async function renderBookForm(id) {
+    skeleton();
+    try { await Promise.all([loadCats(), loadBooks()]); } catch (err) { return showError(err, () => renderBookForm(id)); }
+    if (id === 'new') {
+      // Reuse an untouched draft instead of piling up empty ones.
       try {
-        const u = await cloudUpload(b.id, 'cover', f, p => { s.textContent = `Uploading… ${p}%`; });
-        const r = await api('/api/publishing/books/' + encodeURIComponent(b.id) + '/cover', { method: 'PUT', body: { url: u.res.secure_url } });
-        document.getElementById('bC').value = r.url; b.coverUrl = r.url;
-        document.getElementById('fCoverPrev').innerHTML = `<img src="${escapeHtml(r.url)}" alt="" style="width:110px;border-radius:10px;margin-bottom:10px">`;
-        s.textContent = 'Cover saved.';
-      } catch (e) { s.textContent = e.message; s.style.color = 'var(--red,#c62828)'; }
-    });
-    if (pin) pin.addEventListener('change', async () => {
-      const f = pin.files[0]; if (!f) return; const s = document.getElementById('fPdfS'); s.style.color = '';
-      if (!/\.pdf$/i.test(f.name)) { s.textContent = 'Please choose a PDF file.'; s.style.color = 'var(--red,#c62828)'; return; }
-      try {
-        const u = await cloudUpload(b.id, 'manuscript', f, p => { s.textContent = `Uploading… ${p}%`; });
-        await api('/api/publishing/books/' + encodeURIComponent(b.id) + '/manuscript', { method: 'PUT', body: { publicId: u.res.public_id, bytes: f.size, name: f.name } });
-        b.hasManuscript = true;
-        document.getElementById('fPdfCur').textContent = `Uploaded · ${f.name} · ${(f.size / 1048576).toFixed(1)} MB. Choose a new file to replace it.`;
-        s.textContent = 'PDF saved.';
-      } catch (e) { s.textContent = e.message; s.style.color = 'var(--red,#c62828)'; }
-    });
-    if (sb) sb.addEventListener('click', async () => {
-      const m = document.getElementById('sMsg'); sb.disabled = true; sb.textContent = 'Please wait…'; m.className = 'save-msg';
-      try { await api('/api/publishing/books/' + encodeURIComponent(b.id) + '/submit', { method: 'POST' }); bust('/api/publishing/overview'); go('#books'); }
-      catch (e) { m.textContent = e.message; m.className = 'save-msg err'; sb.disabled = false; sb.textContent = 'Send for review'; }
-    });
+        let d = BOOKS.find(x => x.status === 'draft' && draftBlank(x));
+        if (!d) { const r = await api('/api/publishing/books', { method: 'POST' }); bust('/api/publishing/overview'); BOOKS = null; location.replace('#books/' + r.id); return; }
+        location.replace('#books/' + d.id); return;
+      } catch (err) { return showError(err, () => renderBookForm('new')); }
+    }
+    const b = BOOKS.find(x => x.id === id);
+    if (!b) { go('#books'); return; }
+    const editable = b.status === 'draft' || b.status === 'unpublished';
+    let step = editable ? Math.min(Math.max(b.wizardStep || 0, 0), LAST) : 1;
+    const wizardId = id;
+    const alive = () => location.hash.indexOf('#books/' + encodeURIComponent(wizardId)) === 0 || location.hash.indexOf('#books/' + wizardId) === 0;
+
+    // ── autosave ──
+    const pend = {}; let timer = null, inflight = false;
+    const ind = (t, cls) => { const el = document.getElementById('wzInd'); if (el) { el.textContent = t; el.className = 'wz-ind ' + (cls || ''); } };
+    async function flush() {
+      clearTimeout(timer);
+      if (inflight) { timer = setTimeout(flush, 300); return false; }
+      const keys = Object.keys(pend); if (!keys.length) return true;
+      const body = {}; keys.forEach(k => { body[k] = pend[k]; delete pend[k]; });
+      inflight = true;
+      try { await api('/api/publishing/books/' + encodeURIComponent(b.id), { method: 'PUT', body }); inflight = false; ind('All changes saved', 'ok'); bust('/api/publishing/overview'); return true; }
+      catch (e) {
+        inflight = false;
+        if (e.status === 400) { ind(e.message, 'err'); return true; }                       // a validation message — don't retry the same value
+        Object.keys(body).forEach(k => { if (!(k in pend)) pend[k] = body[k]; });            // network problem — keep it and try again
+        ind('Couldn’t save — we’ll retry', 'err'); timer = setTimeout(flush, 4000); return false;
+      }
+    }
+    function queue(patch, now) {
+      Object.assign(b, patch); Object.assign(pend, patch); ind('Saving…');
+      clearTimeout(timer); if (now) return flush(); timer = setTimeout(flush, 700);
+    }
+    if (wzVis) document.removeEventListener('visibilitychange', wzVis);
+    wzVis = () => { if (document.hidden) flush(); };
+    document.addEventListener('visibilitychange', wzVis);
+
+    // ── step completeness ──
+    const okDetails = () => (b.title || '').trim().length >= 2 && (b.description || '').trim().length >= 30 && !!b.language;
+    const stepDone = [() => (AUTHOR.penName || '').length >= 2, okDetails, () => !!b.categoryCode, () => !!b.coverUrl && b.hasManuscript, () => Number(b.priceNGN) >= 500, () => false];
+    const checks = () => [
+      ['Creator name', stepDone[0](), 0], ['Title and description', okDetails(), 1], ['Category', !!b.categoryCode, 2],
+      ['Cover image', !!b.coverUrl, 3], ['Book PDF', !!b.hasManuscript, 3], ['Price', Number(b.priceNGN) >= 500, 4]
+    ];
+
+    let nameBusy = null;   // blur + "Save & continue" can fire together — share one request
+    function saveName() { if (!nameBusy) nameBusy = saveNameNow().finally(() => { nameBusy = null; }); return nameBusy; }
+    async function saveNameNow() {
+      const el = document.getElementById('wzName'); if (!el) return true;
+      const v = el.value.trim();
+      if (v === AUTHOR.penName) return true;
+      if (v.length < 2) { ind('Enter the name readers should see.', 'err'); return false; }
+      ind('Saving…');
+      try { await api('/api/publishing/profile', { method: 'PUT', body: { penName: v } }); AUTHOR.penName = v; b.authorName = v; bust('/api/publishing/overview'); ind('All changes saved', 'ok'); return true; }
+      catch (e) { ind(e.message, 'err'); return false; }
+    }
+    async function goStep(n) {
+      if (step === 0 && !(await saveName())) return;
+      step = Math.min(Math.max(n, 0), LAST);
+      if (editable) queue({ wizardStep: step }, true);
+      paint(); window.scrollTo(0, 0);
+    }
+
+    function paint() {
+      const sd = STEP_NAMES.map((_, i) => i < LAST ? stepDone[i]() : false);
+      main.innerHTML = `
+        <div class="wz-top"><a class="wz-exit" href="#books" data-go="#books" id="wzExit">← Save &amp; exit</a><span class="wz-ind ok" id="wzInd">${editable ? 'All changes saved' : ''}</span></div>
+        <div class="wz-steps">${STEP_NAMES.map((n, i) => `<button type="button" class="wz-step ${i === step ? 'on' : ''} ${sd[i] && i !== step ? 'done' : ''}" data-step="${i}"><span class="wz-dot">${sd[i] && i !== step ? '✓' : i + 1}</span><span class="wz-lbl">${n}</span></button>`).join('')}</div>
+        <div class="wz-bar"><i style="width:${Math.round((step + 1) / STEP_NAMES.length * 100)}%"></i></div>
+        <div class="wz-meta">Step ${step + 1} of ${STEP_NAMES.length}</div>
+        <div id="wzBody"></div>
+        <div class="wz-nav"><button type="button" class="ds-btn" id="wzBack" ${step === 0 ? 'hidden' : ''}>Back</button>
+          ${step < LAST ? `<button type="button" class="save-btn" id="wzNext">Save &amp; continue</button>` : ''}</div>`;
+      main.querySelectorAll('[data-step]').forEach(x => x.addEventListener('click', () => goStep(Number(x.dataset.step))));
+      document.getElementById('wzBack').addEventListener('click', () => goStep(step - 1));
+      const nx = document.getElementById('wzNext'); if (nx) nx.addEventListener('click', () => goStep(step + 1));
+      document.getElementById('wzExit').addEventListener('click', async (e) => { e.preventDefault(); await saveName(); await flush(); BOOKS = null; go('#books'); });
+      [renderS0, renderS1, renderS2, renderS3, renderS4, renderS5][step]();
+      // Enter moves to the next step from any single-line field (the keyword box uses Enter itself).
+      document.getElementById('wzBody').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && e.target.matches('input:not([data-kw]):not([type=file]):not([type=checkbox])') && nx) { e.preventDefault(); nx.click(); }
+      });
+      if (!editable) ind('');
+    }
+    const head = (t, sub) => `<h2 class="wz-h">${t}</h2><p class="wz-p">${sub}</p>`;
+
+    // 1 · Creator profile
+    function renderS0() {
+      const init = (AUTHOR.penName || '?').trim().charAt(0).toUpperCase();
+      document.getElementById('wzBody').innerHTML = head('Creator profile', 'This is how you appear to readers on your book.') + `
+        <div class="card" style="margin:0 0 12px">
+          <div style="display:flex;align-items:center;gap:12px;margin-bottom:14px"><div class="wz-av">${escapeHtml(init)}</div>
+            <div><div style="font-weight:800">Signed in as</div><div class="ds-s">${escapeHtml(AUTHOR.email || '')}</div></div></div>
+          <div class="field"><label for="wzName">Name shown on your book</label><input id="wzName" maxlength="60" autocomplete="name" value="${escapeHtml(AUTHOR.penName || '')}"></div>
+          <div class="ds-s">This is the author name readers will see — on the book page, in the store and in their library. It starts as your account name; change it if you publish under a pen name.</div>
+          <div class="wz-prev" id="wzPrev"></div>
+        </div>
+        <div class="note" style="margin:0">Your royalties are paid to the bank account you add in <b>Payout Settings</b>. No separate sign-up needed.</div>`;
+      const nm = document.getElementById('wzName'), pv = document.getElementById('wzPrev');
+      const upd = () => { pv.innerHTML = `<span>Preview</span><b>${escapeHtml(b.title || 'Your book title')}</b> by ${escapeHtml(nm.value.trim() || '…')}`; };
+      nm.addEventListener('input', upd); nm.addEventListener('blur', saveName); upd();
+    }
+
+    // 2 · Book details (+ language)
+    function renderS1() {
+      document.getElementById('wzBody').innerHTML = head('Book details', 'Tell readers what your book is about.') + `
+        <div class="card" style="margin:0">
+          <div class="field"><label for="bT">Book title</label><input id="bT" maxlength="140" value="${escapeHtml(b.title)}" placeholder="e.g. Mind Over Money"></div>
+          <div class="field"><label for="bS">Subtitle <span class="ds-s">(optional)</span></label><input id="bS" maxlength="200" value="${escapeHtml(b.subtitle)}"></div>
+          <div class="field"><label for="bL">Language the book is written in</label><select id="bL">${LANGS.map(l => `<option ${l === b.language ? 'selected' : ''}>${escapeHtml(l)}</option>`).join('')}</select></div>
+          <div class="field"><label for="bD">Description</label><textarea id="bD" maxlength="4000" rows="6" placeholder="What is it about, and who is it for? This appears on your book page.">${escapeHtml(b.description)}</textarea>
+            <div class="ds-s" id="bDc" style="margin-top:6px"></div></div>
+        </div>`;
+      const cnt = () => { const n = document.getElementById('bD').value.trim().length; document.getElementById('bDc').textContent = n < 30 ? `${n} characters — write at least 30.` : `${n} / 4000`; };
+      cnt();
+      document.getElementById('bT').addEventListener('input', e => queue({ title: e.target.value }));
+      document.getElementById('bS').addEventListener('input', e => queue({ subtitle: e.target.value }));
+      document.getElementById('bL').addEventListener('change', e => queue({ language: e.target.value }, true));
+      document.getElementById('bD').addEventListener('input', e => { queue({ description: e.target.value }); cnt(); });
+    }
+
+    // 3 · Category, topics, keywords
+    function renderS2() {
+      document.getElementById('wzBody').innerHTML = head('Categories & keywords', 'Readers browse and search by these. They’re the same categories used across MindShift Books.') + `
+        <div class="card" style="margin:0">
+          <div class="field"><label>Category</label><div class="chipset" id="wzCats"></div></div>
+          <div class="field" id="wzSubs"></div>
+          <div class="field"><label for="kwIn">Keywords <span class="ds-s" id="kwCount"></span></label>
+            <div class="kw-box" id="kwBox"></div>
+            <div class="ds-s" style="margin-top:6px">Words readers might type when they search, like “budgeting” or “side hustle”. Press Enter after each one. Up to 7.</div></div>
+        </div>`;
+      const cats = document.getElementById('wzCats'), subs = document.getElementById('wzSubs'), kb = document.getElementById('kwBox');
+      const paintCats = () => {
+        cats.innerHTML = CATS.map(c => `<button type="button" class="chip ${c.code === b.categoryCode ? 'on' : ''}" data-c="${c.code}">${c.emoji} ${escapeHtml(c.label)}</button>`).join('');
+        const cat = CATS.find(c => c.code === b.categoryCode);
+        subs.innerHTML = cat ? `<label>Topics <span class="ds-s">(up to 3)</span></label><div class="chipset">${cat.sub.map(s => `<button type="button" class="chip ${b.subcategories.includes(s) ? 'on' : ''}" data-s="${escapeHtml(s)}">${escapeHtml(s)}</button>`).join('')}</div>` : '';
+      };
+      let kwBusy = false;   // re-rendering removes the focused input, which fires blur — don't add twice
+      const paintKw = (focus) => {
+        kb.innerHTML = b.keywords.map((k, i) => `<span class="kw">${escapeHtml(k)}<button type="button" data-k="${i}" aria-label="Remove ${escapeHtml(k)}">×</button></span>`).join('') +
+          (b.keywords.length < 7 ? `<input id="kwIn" data-kw maxlength="50" placeholder="${b.keywords.length ? '' : 'Type a word, press Enter'}" autocomplete="off" autocapitalize="off">` : '');
+        document.getElementById('kwCount').textContent = `(${b.keywords.length} of 7)`;
+        const inp = document.getElementById('kwIn');
+        if (inp) {
+          const add = () => { if (kwBusy) return; const v = inp.value.replace(/,/g, ' ').trim(); if (!v) return; kwBusy = true; inp.value = ''; if (!b.keywords.some(k => k.toLowerCase() === v.toLowerCase()) && b.keywords.length < 7) queue({ keywords: [...b.keywords, v] }); paintKw(true); kwBusy = false; };
+          inp.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' || e.key === ',') { e.preventDefault(); add(); }
+            else if (e.key === 'Backspace' && !inp.value && b.keywords.length && !kwBusy) { kwBusy = true; queue({ keywords: b.keywords.slice(0, -1) }); paintKw(true); kwBusy = false; }
+          });
+          inp.addEventListener('blur', () => { if (inp.value.trim()) add(); });
+          if (focus) inp.focus();
+        }
+      };
+      paintCats(); paintKw(false);
+      cats.addEventListener('click', (e) => {
+        const c = e.target.closest('[data-c]'); if (!c) return;
+        if (b.categoryCode !== c.dataset.c) { const cat = CATS.find(x => x.code === c.dataset.c); queue({ categoryCode: c.dataset.c, categoryLabel: cat.label, subcategories: [] }, true); }
+        paintCats();
+      });
+      subs.addEventListener('click', (e) => {
+        const s = e.target.closest('[data-s]'); if (!s) return;
+        const cur = b.subcategories.slice(), i = cur.indexOf(s.dataset.s);
+        if (i >= 0) cur.splice(i, 1); else if (cur.length < 3) cur.push(s.dataset.s);
+        queue({ subcategories: cur }, true); paintCats();
+      });
+      kb.addEventListener('click', (e) => { const x = e.target.closest('[data-k]'); if (!x) return; queue({ keywords: b.keywords.filter((_, i) => i !== Number(x.dataset.k)) }); paintKw(false); });
+    }
+
+    // 4 · Cover & PDF (uploads save the moment they finish)
+    function renderS3() {
+      document.getElementById('wzBody').innerHTML = head('Cover & PDF', 'Upload your cover and the finished book file.') + `
+        <div class="card" style="margin:0 0 12px">
+          <div class="card-title">Cover image</div>
+          <div id="fCoverPrev">${safeUrl(b.coverUrl) ? `<img src="${escapeHtml(b.coverUrl)}" alt="" style="width:110px;border-radius:10px;margin-bottom:10px">` : ''}</div>
+          <div class="field"><input id="fCoverIn" type="file" accept="image/*"></div>
+          <div class="ds-s" id="fCoverS">JPG or PNG, up to 5MB. A tall cover (2:3) looks best.</div>
+        </div>
+        <div class="card" style="margin:0">
+          <div class="card-title">Book PDF</div>
+          <div class="ds-s" id="fPdfCur" style="margin-bottom:10px">${b.hasManuscript ? `Uploaded${b.manuscriptName ? ' · ' + escapeHtml(b.manuscriptName) : ''}${b.manuscriptKB ? ' · ' + (b.manuscriptKB / 1024).toFixed(1) + ' MB' : ''}. Choose a new file to replace it.` : 'No PDF uploaded yet.'}</div>
+          <div class="field"><input id="fPdfIn" type="file" accept="application/pdf,.pdf"></div>
+          <div class="ds-s" id="fPdfS">Readers receive this file after they buy. It’s stored privately.</div>
+        </div>`;
+      const cin = document.getElementById('fCoverIn'), pin = document.getElementById('fPdfIn');
+      cin.addEventListener('change', async () => {
+        const f = cin.files[0]; if (!f) return; const s = document.getElementById('fCoverS'); s.style.color = '';
+        try {
+          const u = await cloudUpload(b.id, 'cover', f, p => { s.textContent = `Uploading… ${p}%`; });
+          const r = await api('/api/publishing/books/' + encodeURIComponent(b.id) + '/cover', { method: 'PUT', body: { url: u.res.secure_url } });
+          b.coverUrl = r.url; document.getElementById('fCoverPrev').innerHTML = `<img src="${escapeHtml(r.url)}" alt="" style="width:110px;border-radius:10px;margin-bottom:10px">`;
+          s.textContent = 'Cover saved.'; ind('All changes saved', 'ok');
+        } catch (e) { s.textContent = e.message; s.style.color = 'var(--red,#c62828)'; }
+      });
+      pin.addEventListener('change', async () => {
+        const f = pin.files[0]; if (!f) return; const s = document.getElementById('fPdfS'); s.style.color = '';
+        if (!/\.pdf$/i.test(f.name)) { s.textContent = 'Please choose a PDF file.'; s.style.color = 'var(--red,#c62828)'; return; }
+        try {
+          const u = await cloudUpload(b.id, 'manuscript', f, p => { s.textContent = `Uploading… ${p}%`; });
+          await api('/api/publishing/books/' + encodeURIComponent(b.id) + '/manuscript', { method: 'PUT', body: { publicId: u.res.public_id, bytes: f.size, name: f.name } });
+          b.hasManuscript = true; b.manuscriptName = f.name; b.manuscriptKB = Math.round(f.size / 1024);
+          document.getElementById('fPdfCur').textContent = `Uploaded · ${f.name} · ${(f.size / 1048576).toFixed(1)} MB. Choose a new file to replace it.`;
+          s.textContent = 'PDF saved.'; ind('All changes saved', 'ok');
+        } catch (e) { s.textContent = e.message; s.style.color = 'var(--red,#c62828)'; }
+      });
+    }
+
+    // 5 · Pricing, laid out like a royalty statement
+    function renderS4() {
+      const ex = [1000, 2500, 5000, 10000];
+      const aff = b.affiliateEnabled ? b.affiliatePercent : null;
+      document.getElementById('wzBody').innerHTML = head('Pricing & royalty', `Set your list price. You keep ${ROY()}% of every sale.`) + `
+        <div class="card" style="margin:0 0 12px">
+          <div class="field"><label for="bP">List price (₦)</label><input id="bP" type="number" inputmode="numeric" min="500" max="1000000" value="${b.priceNGN || ''}" placeholder="e.g. 3000"><div class="ds-s" style="margin-top:6px">Between ₦500 and ₦1,000,000. Prices are in Naira.</div></div>
+          <div class="wz-roy" id="wzRoy"></div>
+        </div>
+        <div class="card" style="margin:0 0 12px">
+          <div class="card-title">Royalty at a glance</div>
+          <div class="wz-tbl"><div class="wz-tr wz-th"><span>List price</span><span>You earn (${ROY()}%)</span></div>
+          ${ex.map(p => `<div class="wz-tr"><span>${money(p)}</span><span>${money(p * ROY() / 100)}</span></div>`).join('')}</div>
+        </div>
+        <div class="note" style="margin:0"><b>When you get paid.</b> After a sale your royalty is <b>Pending for ${holdText(TERMS.holdDays != null ? TERMS.holdDays : 1)}</b>, then moves to your available balance. Payouts go to your bank every Monday once you reach ${money(AUTHOR.minPayout || 5000)}.${aff ? '' : ' You can also let affiliates sell your book for a commission from the <b>Affiliate</b> tab.'}</div>`;
+      const roy = document.getElementById('wzRoy');
+      const calc = () => {
+        const p = Number(document.getElementById('bP').value) || 0;
+        if (p < 500) { roy.innerHTML = `<div class="ds-s">Enter a price to see your royalty.</div>`; return; }
+        const mine = p * ROY() / 100, plat = p - mine, affAmt = aff ? p * aff / 100 : 0;
+        roy.innerHTML = `
+          <div class="wz-row"><span>List price</span><b>${money(p)}</b></div>
+          <div class="wz-row"><span>MindShift share (${100 - ROY()}%)</span><b>−${money(plat)}</b></div>
+          <div class="wz-row total"><span>Your royalty (${ROY()}%)</span><b>${money(mine)}</b></div>
+          ${aff ? `<div class="wz-row sub"><span>If sold through an affiliate (${aff}%)</span><b>−${money(affAmt)}</b></div><div class="wz-row sub"><span>You’d keep</span><b>${money(mine - affAmt)}</b></div>` : ''}`;
+      };
+      calc();
+      document.getElementById('bP').addEventListener('input', (e) => { queue({ priceNGN: e.target.value === '' ? '' : Number(e.target.value) }); calc(); });
+    }
+
+    // 6 · Review, copyright, submit
+    function renderS5() {
+      const list = checks(), allOk = list.every(x => x[1]);
+      const inReview = b.status === 'review', published = b.status === 'published';
+      document.getElementById('wzBody').innerHTML = head('Review & submit', 'Check everything, then send your book to MindShift.') + `
+        <div class="card" style="margin:0 0 12px">
+          <div style="display:flex;gap:12px;margin-bottom:12px">${safeUrl(b.coverUrl) ? `<img src="${escapeHtml(b.coverUrl)}" alt="" style="width:64px;border-radius:8px;flex:none">` : '<div class="pc-cover" style="width:64px;height:92px;flex:none"></div>'}
+            <div><div style="font-weight:800">${escapeHtml(b.title || 'Untitled book')}</div><div class="ds-s">by ${escapeHtml(AUTHOR.penName)}</div>
+            <div class="ds-s">${escapeHtml(b.categoryLabel || 'No category yet')} · ${escapeHtml(b.language)}${b.priceNGN ? ' · ' + money(b.priceNGN) : ''}</div></div></div>
+          ${list.map(x => `<div class="wz-chk ${x[1] ? 'ok' : 'miss'}"><span>${x[1] ? '✓' : '!'}</span><span>${x[0]}</span>${x[1] ? '' : `<button type="button" class="ds-btn" data-fix="${x[2]}">Fix</button>`}</div>`).join('')}
+        </div>
+        ${published ? `<div class="note" style="margin:0">This book is published and on sale. Changes you make here go live shortly.</div>`
+          : inReview ? `<div class="note" style="margin:0">This book is in review. We’ll publish it once it’s approved.</div>`
+          : `${b.reviewNote ? `<div class="note" style="margin:0 0 12px"><b>Note from MindShift:</b> ${escapeHtml(b.reviewNote)}</div>` : ''}
+        <label class="wz-copy"><input type="checkbox" id="cpy" ${b.copyrightConfirmed ? 'checked' : ''}><span>I confirm that I am the author or rights holder of this book, or I have permission to publish it, and that it doesn’t copy or infringe anyone else’s copyright.</span></label>
+        <div class="save-msg" id="sMsg"></div>
+        <button type="button" class="save-btn" id="sBtn" ${allOk && b.copyrightConfirmed ? '' : 'disabled'}>Send for review</button>`}`;
+      document.getElementById('wzBody').querySelectorAll('[data-fix]').forEach(x => x.addEventListener('click', () => goStep(Number(x.dataset.fix))));
+      const cpy = document.getElementById('cpy'), sb = document.getElementById('sBtn');
+      if (cpy) cpy.addEventListener('change', () => { queue({ copyrightConfirmed: cpy.checked }, true); sb.disabled = !(allOk && cpy.checked); });
+      if (sb) sb.addEventListener('click', async () => {
+        const m = document.getElementById('sMsg'); sb.disabled = true; sb.textContent = 'Please wait…'; m.className = 'save-msg';
+        try {
+          await flush();
+          await api('/api/publishing/books/' + encodeURIComponent(b.id) + '/submit', { method: 'POST' });
+          bust('/api/publishing/overview'); BOOKS = null;
+          main.innerHTML = `${hero('Books', 'Sent for review', 'Thanks! We’ll check your book and publish it once it’s approved. You’ll find it under Books.')}<div class="qa-row"><a class="qa primary" href="#books" data-go="#books">Back to my books</a></div>`;
+        } catch (e) { m.textContent = e.message; m.className = 'save-msg err'; sb.disabled = false; sb.textContent = 'Send for review'; }
+      });
+    }
+
+    paint();
   }
 
   // ── Affiliate: two ways ──
@@ -1029,7 +1242,7 @@ a.browse:hover svg{transform:translateX(2px);}
         : w.availableBalance >= w.minPayout ? `You’ve reached the minimum — ${money(w.availableBalance)} will be paid to your bank account on ${fmtDate(w.nextPayoutDate + 'T00:00:00Z')}.`
         : `Payouts are sent automatically every Monday once you reach ${money(w.minPayout)}. ${money(w.remainingToMinimum)} to go.`;
       main.innerHTML = `
-        ${hero('Wallet', 'Your earnings', `Royalties become available ${TERMS.holdDays != null ? TERMS.holdDays : 7} days after a sale. Payouts go out every Monday.`)}
+        ${hero('Wallet', 'Your earnings', `Royalties are pending for ${holdText(TERMS.holdDays != null ? TERMS.holdDays : 1)} after a sale, then become available. Payouts go out every Monday.`)}
         <div class="metric-grid">
           <div class="metric"><div class="v">${money(w.availableBalance)}</div><div class="l">Available Balance</div></div>
           <div class="metric"><div class="v">${money(w.pendingRoyalty)}</div><div class="l">Pending Royalties</div></div>
@@ -1567,7 +1780,10 @@ a.browse:hover svg{transform:translateX(2px);}
     try {
       const d = await api('/api/publishing/me');
       TERMS = d.terms || TERMS;
-      if (!d.author) { renderJoin(); return; }
+      if (!d.author) {   // no sign-up form: create the author profile from the signed-in account
+        await api('/api/publishing/join', { method: 'POST' });
+        const d2 = await api('/api/publishing/me'); d.author = d2.author; TERMS = d2.terms || TERMS;
+      }
       AUTHOR = d.author;
       route();
     } catch (e) { main.innerHTML = `<div class="empty">Could not load your dashboard. Please refresh the page.</div>`; }
