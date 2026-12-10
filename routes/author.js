@@ -7,6 +7,7 @@ const crypto = require('crypto');
 const { admin, db, requireUser, BREVO_API_KEY, BREVO_SENDER_NAME, BREVO_SENDER_EMAIL, MIN_PAYOUT, nextMondayISO } = require('../lib/shared');
 const { CATEGORIES, BY_CODE } = require('../lib/categories');
 const cloud = require('../lib/cloudinary');
+const { notify } = require('../lib/notify');
 const LANGUAGES = ['English', 'French', 'Yoruba', 'Igbo', 'Hausa', 'Nigerian Pidgin', 'Swahili', 'Arabic', 'Portuguese', 'Spanish', 'Other'];
 const MAX_PDF_MB = Number(process.env.MAX_PDF_MB || 10);   // Cloudinary's raw-file limit on the free plan
 
@@ -244,6 +245,7 @@ router.post('/api/publishing/books/:id/submit', requireUser, wrap(async (req, re
   if (!(b.copyright && b.copyright.confirmed)) missing.push('copyright confirmation');
   if (missing.length) return res.status(400).json({ error: 'Still needed: ' + missing.join(', ') + '.', missing });
   await bk.ref.update({ status: 'review', submittedAt: TS.now(), updatedAt: TS.now() });
+  notify({ uid: req.uid, app: 'author', kind: 'book', title: `Sent for review: ${b.title}`, body: 'MindShift will check your book and publish it once it’s approved.', link: '#books' });
   res.json({ ok: true });
 }, 'Could not submit your book.'));
 
@@ -296,13 +298,17 @@ router.post('/api/publishing/affiliate/invites', requireUser, wrap(async (req, r
   const existing = await ref.get();
   if (!existing.exists && total >= 500) return res.status(400).json({ error: 'You have reached the invitation limit.' });
   const rate = Math.round(pct * 10) / 1000;
+  const aff = await db.collection('affiliates').where('email', '==', em).limit(1).get();   // tell them in their dashboard, if they already have an account
+  const affUid = aff.empty ? null : aff.docs[0].data().uid;
   if (existing.exists && existing.data().status === 'accepted') {
     await ref.update({ commissionRate: rate, updatedAt: TS.now() });            // new rate applies to future sales
+    if (affUid) notify({ uid: affUid, app: 'affiliate', kind: 'info', title: `Commission updated: ${bookSnap.data().title}`, body: `${me.data.penName} changed your rate to ${pct}% for future sales.`, link: '#products' });
   } else {
     await ref.set({
       inviteId: id, productId: bookSnap.id, bookTitle: bookSnap.data().title, authorUid: req.uid, authorName: me.data.penName,
       email: em, commissionRate: rate, status: 'pending', createdAt: TS.now(), updatedAt: TS.now()
     });
+    if (affUid) notify({ uid: affUid, app: 'affiliate', kind: 'invite', title: `Invitation: ${bookSnap.data().title}`, body: `${me.data.penName} invited you to promote this book at ${pct}% commission. Open Products to accept.`, link: '#products' });
   }
   res.json({ ok: true, id });
 }, 'Could not create the invitation.'));
@@ -312,7 +318,12 @@ router.post('/api/publishing/affiliate/invites/:id/revoke', requireUser, wrap(as
   const ref = db.collection('affiliateInvites').doc(String(req.params.id));
   const snap = await ref.get();
   if (!snap.exists || snap.data().authorUid !== req.uid) return res.status(404).json({ error: 'Invitation not found.' });
+  const inv = snap.data();
   await ref.update({ status: 'revoked', updatedAt: TS.now() });   // their link stops using the special rate immediately
+  if (inv.affiliateCode) {
+    const a = await db.collection('affiliates').doc(inv.affiliateCode).get();
+    if (a.exists && a.data().uid) notify({ uid: a.data().uid, app: 'affiliate', kind: 'info', title: `Special rate withdrawn: ${inv.bookTitle}`, body: `${inv.authorName || 'The author'} ended your invitation for this book.`, link: '#products' });
+  }
   res.json({ ok: true });
 }, 'Could not revoke the invitation.'));
 
@@ -401,6 +412,7 @@ router.put('/api/publishing/bank', requireUser, wrap(async (req, res) => {
   const ph = String(phone || '').trim().slice(0, 30);
   if (ph && /^[+\d][\d\s()-]{6,}$/.test(ph)) upd.phone = ph;
   await me.ref.update(upd);
+  notify({ uid: req.uid, app: 'author', kind: 'security', title: 'Bank details updated', body: 'Your payout bank account was changed. If this wasn’t you, contact support right away.', link: '#settings' });
   res.json({ ok: true, bank, phone: upd.phone || null });
 }, 'Could not update your bank details. Please try again.'));
 
