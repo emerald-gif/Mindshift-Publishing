@@ -46,6 +46,7 @@ app.get('/login', toMainSite('/login'));
 app.get('/signup', toMainSite('/signup'));
 app.use(require('./routes/author'));
 app.use(require('./routes/analytics'));
+app.use(require('./routes/notifications'));
 app.get('/api/me', requireUser, (req, res) => res.json({ uid: req.uid, email: req.userEmail, name: req.userName }));
 
 const page = file => (req, res) => { res.set('Cache-Control', 'no-cache'); res.sendFile(path.join(PUB, file)); };
