@@ -870,15 +870,23 @@ a.browse:hover svg{transform:translateX(2px);}
           <div class="pc-meta">${r.categoryLabel ? escapeHtml(r.categoryLabel) + ' · ' : ''}${nf.format(r.sales)} sold</div>
           ${r.priceNGN ? `<div class="pc-price">${money(r.priceNGN)}</div>` : ''}</div>
           ${pill(bookStatus(r.status))}</div>
-          ${draft ? `<div class="pc-earn"><span class="tag">Step ${r.wizardStep + 1} of ${STEP_NAMES.length} · ${escapeHtml(STEP_NAMES[r.wizardStep] || '')}</span></div>`
-                  : `<div class="pc-earn"><span class="tag">You earn ${ROY()}%</span>${r.affiliateEnabled ? `<span class="tag">Affiliate ${r.affiliatePercent}%</span>` : ''}</div>`}
+          ${draft ? `<div class="pc-earn"><span class="tag">Step ${r.wizardStep + 1} of ${STEP_NAMES.length} · ${escapeHtml(STEP_NAMES[r.wizardStep] || '')}</span>${r.discountActive ? `<span class="tag">${r.discountPercent}% off</span>` : ''}</div>`
+                  : `<div class="pc-earn"><span class="tag">You earn ${ROY()}%</span>${r.affiliateEnabled ? `<span class="tag">Affiliate ${r.affiliatePercent}%</span>` : ''}${r.discountActive ? `<span class="tag">${r.discountPercent}% off${r.discountEndsAt ? ' · until ' + fmtDate(new Date(r.discountEndsAt).toISOString()) : ''}</span>` : ''}</div>`}
           <div style="display:flex;gap:8px;margin-top:10px"><button type="button" class="save-btn" style="margin:0;flex:1" data-edit="${escapeHtml(r.id)}">${draft ? 'Continue' : 'Edit details'}</button>
+          ${r.discountActive ? `<button type="button" class="ds-btn" data-enddisc="${escapeHtml(r.id)}">End discount</button>` : ''}
           ${draft && !r.sales ? `<button type="button" class="ds-btn" data-del="${escapeHtml(r.id)}">Delete</button>` : ''}</div></div>`;
         },
         exportCols: [['Title', r => r.title], ['Category', r => r.categoryLabel], ['Price', r => r.priceNGN], ['Status', r => bookStatus(r.status)], ['Sold', r => r.sales]]
       });
       document.getElementById('dsList').addEventListener('click', async (e) => {
         const ed = e.target.closest('[data-edit]'); if (ed) return go('#books/' + encodeURIComponent(ed.dataset.edit));
+        const endd = e.target.closest('[data-enddisc]');
+        if (endd && confirm('End this discount now? The book goes back to its list price.')) {
+          endd.disabled = true;
+          try { await api('/api/publishing/books/' + encodeURIComponent(endd.dataset.enddisc), { method: 'PUT', body: { discountPercent: '', discountEndsOn: '' } }); renderBooks(); }
+          catch (err) { endd.disabled = false; alert(err.message); }
+          return;
+        }
         const del = e.target.closest('[data-del]');
         if (del && confirm('Delete this draft? This can’t be undone.')) {
           del.disabled = true;
@@ -1117,34 +1125,99 @@ a.browse:hover svg{transform:translateX(2px);}
       });
     }
 
-    // 5 · Pricing, laid out like a royalty statement
+    // 5 · Pricing, laid out like a royalty statement — with an optional discount
     function renderS4() {
       const ex = [1000, 2500, 5000, 10000];
       const aff = b.affiliateEnabled ? b.affiliatePercent : null;
+      const lagosToday = new Date(Date.now() + 3600000).toISOString().slice(0, 10);
+      const fmtOn = (d) => new Date(d + 'T12:00:00').toLocaleDateString('en-NG', { day: 'numeric', month: 'short', year: 'numeric' });
+      let on = !!b.discountPercent && !b.discountEnded;                 // the switch
+      let endMode = (b.discountEndsOn && !b.discountEnded) ? 'date' : 'none';
       document.getElementById('wzBody').innerHTML = head('Pricing & royalty', `Set your list price. You keep ${ROY()}% of every sale.`) + `
         <div class="card" style="margin:0 0 12px">
           <div class="field"><label for="bP">List price (₦)</label><input id="bP" type="number" inputmode="numeric" min="500" max="1000000" value="${b.priceNGN || ''}" placeholder="e.g. 3000"><div class="ds-s" style="margin-top:6px">Between ₦500 and ₦1,000,000. Prices are in Naira.</div></div>
-          <div class="wz-roy" id="wzRoy"></div>
         </div>
+        <div class="card" style="margin:0 0 12px" id="dCard">
+          <div class="card-title">Discount <span class="ds-s">(optional)</span></div>
+          <div class="ds-s" style="margin-bottom:12px">Run a sale. Readers see your list price crossed out next to the new price.</div>
+          ${b.discountEnded ? `<div class="note" style="margin:0 0 12px">Your last discount ended on ${escapeHtml(fmtOn(b.discountEndsOn))}. The book is back at its list price.</div>` : ''}
+          <div class="field"><label>Discount</label><div class="chipset"><button type="button" class="chip ${on ? '' : 'on'}" data-dsw="0">Off</button><button type="button" class="chip ${on ? 'on' : ''}" data-dsw="1">On</button></div></div>
+          <div id="dCfg" ${on ? '' : 'hidden'}>
+            <div class="field"><label for="dPct">Discount percentage</label>
+              <input id="dPct" type="number" inputmode="numeric" min="1" max="90" step="1" value="${b.discountPercent || ''}" placeholder="e.g. 20">
+              <div class="chipset" style="margin-top:8px">${[10, 20, 30, 50].map(x => `<button type="button" class="chip" data-dq="${x}">${x}%</button>`).join('')}</div></div>
+            <div class="field"><label>When does it end?</label>
+              <div class="chipset"><button type="button" class="chip ${endMode === 'date' ? 'on' : ''}" data-dend="date">End on a date</button><button type="button" class="chip ${endMode === 'none' ? 'on' : ''}" data-dend="none">No end date</button></div>
+              <div id="dEndWrap" style="margin-top:8px" ${endMode === 'date' ? '' : 'hidden'}><input id="dEnd" type="date" min="${lagosToday}" value="${b.discountEnded ? '' : escapeHtml(b.discountEndsOn || '')}"></div>
+              <div class="ds-s" id="dEndHelp" style="margin-top:6px"></div></div>
+            <div class="wz-prev" id="dPrev"></div>
+          </div>
+        </div>
+        <div class="card" style="margin:0 0 12px"><div class="card-title">Your royalty</div><div class="wz-roy" id="wzRoy" style="margin-top:0;border-top:0"></div></div>
         <div class="card" style="margin:0 0 12px">
-          <div class="card-title">Royalty at a glance</div>
+          <div class="card-title">Royalty at a glance <span class="ds-s">(at list price)</span></div>
           <div class="wz-tbl"><div class="wz-tr wz-th"><span>List price</span><span>You earn (${ROY()}%)</span></div>
           ${ex.map(p => `<div class="wz-tr"><span>${money(p)}</span><span>${money(p * ROY() / 100)}</span></div>`).join('')}</div>
         </div>
         <div class="note" style="margin:0"><b>When you get paid.</b> After a sale your royalty is <b>Pending for ${holdText(TERMS.holdDays != null ? TERMS.holdDays : 1)}</b>, then moves to your available balance. Payouts go to your bank every Monday once you reach ${money(AUTHOR.minPayout || 5000)}.${aff ? '' : ' You can also let affiliates sell your book for a commission from the <b>Affiliate</b> tab.'}</div>`;
-      const roy = document.getElementById('wzRoy');
-      const calc = () => {
-        const p = Number(document.getElementById('bP').value) || 0;
-        if (p < 500) { roy.innerHTML = `<div class="ds-s">Enter a price to see your royalty.</div>`; return; }
-        const mine = p * ROY() / 100, plat = p - mine, affAmt = aff ? p * aff / 100 : 0;
-        roy.innerHTML = `
-          <div class="wz-row"><span>List price</span><b>${money(p)}</b></div>
-          <div class="wz-row"><span>MindShift share (${100 - ROY()}%)</span><b>−${money(plat)}</b></div>
-          <div class="wz-row total"><span>Your royalty (${ROY()}%)</span><b>${money(mine)}</b></div>
-          ${aff ? `<div class="wz-row sub"><span>If sold through an affiliate (${aff}%)</span><b>−${money(affAmt)}</b></div><div class="wz-row sub"><span>You’d keep</span><b>${money(mine - affAmt)}</b></div>` : ''}`;
+
+      const $ = (id) => document.getElementById(id);
+      const price = () => Number($('bP').value) || 0;
+      const pctNow = () => { if (!on) return 0; const n = Number($('dPct').value); return Number.isInteger(n) && n >= 1 && n <= 90 ? n : 0; };
+      const refresh = () => {
+        const p = price(), pct = pctNow(), sell = pct ? Math.round(p * (100 - pct) / 100) : p;
+        // royalty statement
+        const roy = $('wzRoy');
+        if (p < 500) roy.innerHTML = `<div class="ds-s">Enter a price to see your royalty.</div>`;
+        else {
+          const mine = sell * ROY() / 100, plat = sell - mine, affAmt = aff ? sell * aff / 100 : 0;
+          roy.innerHTML = `
+            <div class="wz-row"><span>List price</span><b>${money(p)}</b></div>
+            ${pct ? `<div class="wz-row"><span>Discount (${pct}%)</span><b>−${money(p - sell)}</b></div><div class="wz-row"><span>Readers pay</span><b>${money(sell)}</b></div>` : ''}
+            <div class="wz-row"><span>MindShift share (${100 - ROY()}%)</span><b>−${money(plat)}</b></div>
+            <div class="wz-row total"><span>Your royalty (${ROY()}%)</span><b>${money(mine)}</b></div>
+            ${aff ? `<div class="wz-row sub"><span>If sold through an affiliate (${aff}%)</span><b>−${money(affAmt)}</b></div><div class="wz-row sub"><span>You’d keep</span><b>${money(mine - affAmt)}</b></div>` : ''}`;
+        }
+        // discount preview
+        const pv = $('dPrev'); if (!pv) return;
+        const raw = $('dPct').value.trim(), live = b.status === 'published' ? ' It goes live within a minute.' : ' It starts as soon as your book is published.';
+        if (p < 500) pv.innerHTML = `<span>Preview</span>Set your list price above first.`;
+        else if (!raw) pv.innerHTML = `<span>Preview</span>Enter a percentage from 1 to 90, or tap one of the shortcuts.`;
+        else if (!pct) pv.innerHTML = `<span>Preview</span>A discount must be a whole number from 1 to 90.`;
+        else if (sell < 100) pv.innerHTML = `<span>Preview</span>That would take the price below ₦100. Lower the discount.`;
+        else {
+          const end = endMode === 'date' ? ($('dEnd').value ? `Ends at the end of ${escapeHtml(fmtOn($('dEnd').value))}.` : 'Pick an end date below.') : 'Stays on until you turn it off.';
+          pv.innerHTML = `<span>Preview</span><b>Readers pay ${money(sell)}</b> instead of ${money(p)} (${pct}% off). You earn ${money(sell * ROY() / 100)} per sale. ${end}${live}`;
+        }
+        $('dEndHelp').textContent = endMode === 'none' ? 'You can turn the discount off any time — here, or from your Books list.' : 'The price returns to normal automatically after this date.';
       };
-      calc();
-      document.getElementById('bP').addEventListener('input', (e) => { queue({ priceNGN: e.target.value === '' ? '' : Number(e.target.value) }); calc(); });
+      refresh();
+      $('bP').addEventListener('input', (e) => { queue({ priceNGN: e.target.value === '' ? '' : Number(e.target.value) }); refresh(); });
+
+      // ── discount controls ──
+      const dcard = $('dCard');
+      dcard.addEventListener('click', (e) => {
+        const sw = e.target.closest('[data-dsw]'), q = e.target.closest('[data-dq]'), de = e.target.closest('[data-dend]');
+        if (sw) {
+          on = sw.dataset.dsw === '1';
+          dcard.querySelectorAll('[data-dsw]').forEach(x => x.classList.toggle('on', (x.dataset.dsw === '1') === on));
+          $('dCfg').hidden = !on;
+          if (!on) { $('dPct').value = ''; queue({ discountPercent: '', discountEndsOn: '' }, true); }
+          else $('dPct').focus();
+          refresh();
+        }
+        if (q) { $('dPct').value = q.dataset.dq; queue({ discountPercent: Number(q.dataset.dq) }); refresh(); }
+        if (de) {
+          endMode = de.dataset.dend;
+          dcard.querySelectorAll('[data-dend]').forEach(x => x.classList.toggle('on', x.dataset.dend === endMode));
+          $('dEndWrap').hidden = endMode !== 'date';
+          if (endMode === 'none') queue({ discountEndsOn: '' }, true);
+          else if ($('dEnd').value) queue({ discountEndsOn: $('dEnd').value }, true);
+          refresh();
+        }
+      });
+      $('dPct').addEventListener('input', () => { const n = pctNow(); if (n) queue({ discountPercent: n }); refresh(); });
+      $('dEnd').addEventListener('change', (e) => { if (e.target.value) queue({ discountEndsOn: e.target.value }, true); refresh(); });
     }
 
     // 6 · Review, copyright, submit
@@ -1466,13 +1539,20 @@ a.browse:hover svg{transform:translateX(2px);}
     b.textContent = n > 9 ? '9+' : String(n); b.hidden = !(n > 0);
     document.getElementById('bellBtn').setAttribute('aria-label', n > 0 ? `Notifications, ${n} unread` : 'Notifications');
   }
+  let lastUnread = 0;
   async function refreshBell() {
     if (!AUTHOR || document.hidden) return;
-    try { const d = await api(NOTIF_API); setBell(d.unread || 0); } catch (e) { /* the bell just stays as it was */ }
+    try {
+      const d = await api(NOTIF_API + '/count'); const n = d.unread || 0;
+      setBell(n);
+      // New notice arrived while the list is open -> refresh it so it shows up straight away.
+      if (n > lastUnread && currentView === 'notifications') { delete API_CACHE[NOTIF_API]; renderNotifications(); }
+      lastUnread = n;
+    } catch (e) { /* the bell just stays as it was */ }
   }
   function renderNotifications() {
     load(NOTIF_API, () => api(NOTIF_API), (d) => {
-      setBell(d.unread || 0);
+      setBell(d.unread || 0); lastUnread = d.unread || 0;
       main.innerHTML = `
         ${hero('Notifications', 'Everything happening', 'Sales, payouts, invitations and account updates show up here.')}
         <div class="qa-row"><button type="button" class="qa" id="nAll" ${d.unread ? '' : 'disabled'}>Mark all as read</button></div>
@@ -1481,7 +1561,13 @@ a.browse:hover svg{transform:translateX(2px);}
             <span class="ntf-ic">${NOTIF_ICON[n.kind] || NOTIF_ICON.info}</span>
             <span class="ntf-tx"><b>${escapeHtml(n.title)}</b>${n.body ? `<span>${escapeHtml(n.body)}</span>` : ''}<small>${ago(n.createdAt)}</small></span>
             ${n.read ? '' : '<i class="ntf-dot" aria-hidden="true"></i>'}
-          </button>`).join('') : `<div class="ds-empty">Nothing yet. New sales, payouts and updates will appear here.</div>`}</div>`;
+          </button>`).join('') : `<div class="ds-empty">Nothing yet. New sales, payouts and updates will appear here.<br><button type="button" class="ds-btn" id="nTest" style="margin-top:12px">Send me a test notification</button><div class="ds-s" id="nTestMsg" style="margin-top:8px"></div></div>`}</div>`;
+      const tb = document.getElementById('nTest');
+      if (tb) tb.addEventListener('click', async () => {
+        tb.disabled = true; const m = document.getElementById('nTestMsg');
+        try { await api(NOTIF_API + '/test', { method: 'POST' }); delete API_CACHE[NOTIF_API]; renderNotifications(); }
+        catch (e) { m.textContent = e.message; tb.disabled = false; }
+      });
       document.getElementById('nAll').addEventListener('click', async (e) => {
         e.currentTarget.disabled = true;
         try { await api(NOTIF_API + '/read', { method: 'POST', body: { all: true } }); delete API_CACHE[NOTIF_API]; renderNotifications(); } catch (err) { e.currentTarget.disabled = false; }
@@ -1496,9 +1582,12 @@ a.browse:hover svg{transform:translateX(2px);}
   (function startBell() {
     const btn = document.getElementById('bellBtn');
     if (btn) btn.addEventListener('click', () => go('#notifications'));
-    setTimeout(refreshBell, 1500);
-    setInterval(refreshBell, 60 * 1000);
+    // Wait for the account to finish loading (it can take a few seconds), then check straight away.
+    let tries = 0;
+    const wait = setInterval(() => { if (AUTHOR) { clearInterval(wait); refreshBell(); } else if (++tries > 60) clearInterval(wait); }, 500);
+    setInterval(refreshBell, 20 * 1000);
     document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshBell(); });
+    window.addEventListener('focus', refreshBell);
     window.addEventListener('hashchange', () => setTimeout(refreshBell, 400));
   })();
 
