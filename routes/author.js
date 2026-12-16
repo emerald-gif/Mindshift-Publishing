@@ -102,8 +102,19 @@ const bookDto = (id, b) => ({
   authorName: b.authorName || '', wizardStep: Number.isInteger(b.wizardStep) ? b.wizardStep : 0,
   copyrightConfirmed: !!(b.copyright && b.copyright.confirmed), reviewNote: b.reviewNote || null,
   hasManuscript: !!(b.manuscript && b.manuscript.publicId), manuscriptKB: b.manuscript && b.manuscript.bytes ? Math.round(b.manuscript.bytes / 1024) : null, manuscriptName: b.manuscript ? b.manuscript.name || null : null,
-  affiliateEnabled: b.affiliateEnabled === true, affiliatePercent: b.affiliateRate ? Math.round(b.affiliateRate * 1000) / 10 : null
+  affiliateEnabled: b.affiliateEnabled === true, affiliatePercent: b.affiliateRate ? Math.round(b.affiliateRate * 1000) / 10 : null,
+  ...discountDto(b)
 });
+// Discount: a percentage plus an optional end date (the end of that day, Lagos time). No end date = stays on until the author turns it off.
+function discountDto(b) {
+  const pct = Number(b.discountPercent) || null;
+  const endsAt = b.discountEndsAt && b.discountEndsAt.toMillis ? b.discountEndsAt.toMillis() : null;
+  const ended = !!(pct && endsAt && endsAt <= Date.now());
+  return {
+    discountPercent: pct, discountEndsAt: endsAt, discountEndsOn: endsAt ? new Date(endsAt + 3600000).toISOString().slice(0, 10) : '',
+    discountActive: !!(pct && !ended), discountEnded: ended
+  };
+}
 
 // Validates only the fields that were sent. `strict` (book already in review / on sale) forbids blanking required fields.
 function patchBook(body, current, strict) {
@@ -135,6 +146,33 @@ function patchBook(body, current, strict) {
     if (b.priceNGN === '' || b.priceNGN == null) { if (strict) return bad('Set a price.'); u.priceNGN = null; }
     else { const p = Math.round(Number(b.priceNGN)); if (!Number.isFinite(p) || p < 500 || p > 1000000) return bad('Price must be between ₦500 and ₦1,000,000.'); u.priceNGN = p; }
   }
+  // ── Discount ──
+  const lagosToday = new Date(Date.now() + 3600000).toISOString().slice(0, 10);
+  let pct = Number(current.discountPercent) || null;
+  let endsAt = current.discountEndsAt && current.discountEndsAt.toMillis ? current.discountEndsAt.toMillis() : null;
+  if ('discountPercent' in b) {
+    const raw = b.discountPercent;
+    if (raw === '' || raw == null || Number(raw) === 0) { pct = null; endsAt = null; u.discountPercent = null; u.discountEndsAt = null; }
+    else {
+      const n = Number(raw);
+      if (!Number.isInteger(n) || n < 1 || n > 90) return bad('A discount must be a whole number between 1% and 90%.');
+      pct = n; u.discountPercent = n;
+    }
+  }
+  if ('discountEndsOn' in b) {
+    const raw = String(b.discountEndsOn || '');
+    if (!raw) { endsAt = null; u.discountEndsAt = null; }
+    else {
+      const t = Date.parse(raw + 'T23:59:59+01:00');
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(raw) || !Number.isFinite(t)) return bad('Pick a valid end date.');
+      if (raw < lagosToday) return bad('The end date can’t be in the past.');
+      if (t - Date.now() > 366 * 86400000) return bad('A discount can run for up to a year. Pick an earlier end date.');
+      if (pct) { endsAt = t; u.discountEndsAt = TS.fromMillis(t); }
+    }
+  }
+  const priceNow = 'priceNGN' in u ? u.priceNGN : current.priceNGN;
+  if (pct && priceNow && Math.round(priceNow * (100 - pct) / 100) < 100) return bad('That would take the price below ₦100. Lower the discount.');
+
   if ('copyrightConfirmed' in b) u.copyright = b.copyrightConfirmed === true ? { confirmed: true, at: TS.now() } : null;
   if ('wizardStep' in b) { const w = Math.round(Number(b.wizardStep)); if (Number.isFinite(w) && w >= 0 && w < STEPS) u.wizardStep = w; }
   return { update: u };
