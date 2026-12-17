@@ -492,14 +492,34 @@ router.post('/api/publishing/bank/otp/verify', requireUser, wrap(async (req, res
   res.json({ ok: true });
 }, 'Could not verify that code. Please try again.'));
 
+// Naira (Nigerian bank) or US-dollar (international) payout account. Earnings are held in naira either way;
+// a dollar account is paid the naira balance converted at the rate on payout day.
+function buildBank(b) {
+  b = b || {};
+  const cur = b.currency === 'USD' ? 'USD' : 'NGN';
+  const t = (v, n) => String(v || '').trim().slice(0, n);
+  const bank = { currency: cur, bankName: t(b.bankName, 80), accountName: t(b.accountName, 120), accountNumber: t(b.accountNumber, 34) };
+  if (!bank.bankName || !bank.accountName || !bank.accountNumber) return { error: 'Bank name, account name and account number are all required.' };
+  if (cur === 'NGN') return /^\d{10}$/.test(bank.accountNumber) ? { bank } : { error: 'Account number should be exactly 10 digits.' };
+  bank.accountNumber = bank.accountNumber.replace(/\s+/g, '').toUpperCase();
+  if (!/^[A-Z0-9-]{6,34}$/.test(bank.accountNumber)) return { error: 'Enter a valid account number or IBAN.' };
+  bank.swift = t(b.swift, 11).replace(/\s+/g, '').toUpperCase();
+  if (!/^[A-Z0-9]{8}([A-Z0-9]{3})?$/.test(bank.swift)) return { error: 'Enter the bank\u2019s SWIFT/BIC code (8 or 11 characters).' };
+  bank.country = t(b.country, 60);
+  if (!bank.country) return { error: 'Enter the bank\u2019s country.' };
+  const routing = t(b.routing, 9);
+  if (routing) { if (!/^\d{9}$/.test(routing)) return { error: 'A US routing number is 9 digits.' }; bank.routing = routing; }
+  return { bank };
+}
+
 router.put('/api/publishing/bank', requireUser, wrap(async (req, res) => {
   const me = await loadAuthor(req, res); if (!me) return;
   const { bankName, accountName, accountNumber, phone } = req.body || {};
   if (!String(bankName || '').trim() || !String(accountName || '').trim() || !String(accountNumber || '').trim()) return res.status(400).json({ error: 'Bank name, account name and account number are all required.' });
-  if (!/^\d{10}$/.test(String(accountNumber).trim())) return res.status(400).json({ error: 'Account number should be exactly 10 digits.' });
+  const built = buildBank(req.body); if (built.error) return res.status(400).json({ error: built.error });
   if ((me.data.pendingPayout || 0) > 0) return res.status(409).json({ error: LOCKED });
   if (Date.now() > (me.data.bankVerified && me.data.bankVerified.until ? tsMs(me.data.bankVerified.until) : 0)) return res.status(401).json({ error: 'Please verify with the code sent to your email first.', needsVerification: true });
-  const bank = { bankName: String(bankName).trim().slice(0, 80), accountName: String(accountName).trim().slice(0, 120), accountNumber: String(accountNumber).trim().slice(0, 20) };
+  const bank = built.bank;
   const upd = { bank, bankVerified: FV.delete() };
   const ph = String(phone || '').trim().slice(0, 30);
   if (ph && /^[+\d][\d\s()-]{6,}$/.test(ph)) upd.phone = ph;
