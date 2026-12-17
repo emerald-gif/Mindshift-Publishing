@@ -468,6 +468,15 @@ a.browse:hover svg{transform:translateX(2px);}
 .field textarea{resize:vertical;min-height:110px;}
 .chipset{display:flex;flex-wrap:wrap;gap:8px;}
 .chipset .chip{flex:none;}
+.eb-head{display:flex;gap:14px;align-items:center;margin-bottom:12px}
+.eb-head img,.eb-head .pc-cover{width:64px;height:88px;border-radius:8px;object-fit:cover;flex:none}
+.eb-head .wz-h{margin:0 0 6px;overflow-wrap:anywhere}
+.eb-list{display:flex;flex-direction:column;gap:10px;margin-top:14px}
+.eb-row{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;padding:16px;border:1.5px solid var(--c-line,#e2e8f0);border-radius:14px;background:var(--c-bg,#fff);color:inherit;font:inherit;text-align:left;cursor:pointer}
+.eb-row span{display:flex;flex-direction:column;gap:3px;min-width:0}.eb-row b{font-size:.95rem}
+.eb-row small{font-size:.78rem;color:var(--c-sub2,#64748b);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.eb-row i{font-style:normal;font-size:1.3rem;color:var(--c-sub2,#64748b)}
+.eb-back{border:0;background:none;font:inherit;cursor:pointer}
 .cat-list{display:flex;flex-direction:column;gap:8px}
 .cat-item{border:1.5px solid var(--c-line,#e2e8f0);border-radius:12px;background:var(--c-bg,#fff)}
 .cat-item.on{border-color:var(--indigo,#4f46e5)}
@@ -950,7 +959,10 @@ a.browse:hover svg{transform:translateX(2px);}
     const b = BOOKS.find(x => x.id === id);
     if (!b) { go('#books'); return; }
     const editable = b.status === 'draft' || b.status === 'unpublished';
-    let step = editable ? Math.min(Math.max(b.wizardStep || 0, 0), LAST) : 1;
+    // New drafts go step by step. Books already sent in get one overview: tap a section, change it, done (step -1 = overview).
+    const hubMode = b.status !== 'draft';
+    let step = hubMode ? -1 : Math.min(Math.max(b.wizardStep || 0, 0), LAST);
+    let saveErr = false;
     const wizardId = id;
     const alive = () => location.hash.indexOf('#books/' + encodeURIComponent(wizardId)) === 0 || location.hash.indexOf('#books/' + wizardId) === 0;
 
@@ -963,10 +975,10 @@ a.browse:hover svg{transform:translateX(2px);}
       const keys = Object.keys(pend); if (!keys.length) return true;
       const body = {}; keys.forEach(k => { body[k] = pend[k]; delete pend[k]; });
       inflight = true;
-      try { await api('/api/publishing/books/' + encodeURIComponent(b.id), { method: 'PUT', body }); inflight = false; ind('All changes saved', 'ok'); bust('/api/publishing/overview'); return true; }
+      try { await api('/api/publishing/books/' + encodeURIComponent(b.id), { method: 'PUT', body }); inflight = false; saveErr = false; ind('All changes saved', 'ok'); bust('/api/publishing/overview'); return true; }
       catch (e) {
         inflight = false;
-        if (e.status === 400) { ind(e.message, 'err'); return true; }                       // a validation message — don't retry the same value
+        if (e.status === 400) { saveErr = true; ind(e.message, 'err'); return true; }                       // a validation message — don't retry the same value
         Object.keys(body).forEach(k => { if (!(k in pend)) pend[k] = body[k]; });            // network problem — keep it and try again
         ind('Couldn’t save — we’ll retry', 'err'); timer = setTimeout(flush, 4000); return false;
       }
@@ -989,11 +1001,42 @@ a.browse:hover svg{transform:translateX(2px);}
 
     async function goStep(n) {
       step = Math.min(Math.max(n, 0), LAST);
-      if (editable) queue({ wizardStep: step }, true);
+      if (editable && !hubMode) queue({ wizardStep: step }, true);
       paint(); window.scrollTo(0, 0);
     }
 
+    async function openSection(n) {
+      if (step >= 0 && (!(await flush()) || saveErr)) return;   // stay here until the change is saved
+      step = n; paint(); window.scrollTo(0, 0);
+    }
+    function paintHub() {
+      const rows = [
+        [1, 'Title & description', b.title || 'Add a title'],
+        [2, 'Category & keywords', [b.categoryLabel, (b.subcategories || []).join(', ')].filter(Boolean).join(' · ') || 'Choose a category'],
+        [3, 'Cover & PDF', [b.coverUrl ? 'Cover added' : 'No cover yet', b.hasManuscript ? (b.manuscriptName || 'PDF added') : 'No PDF yet'].join(' · ')],
+        [4, 'Price & discount', b.priceNGN ? money(b.priceNGN) + (b.discountPercent ? ` · ${b.discountPercent}% off` : '') : 'Set a price']
+      ];
+      if (b.status === 'unpublished') rows.push([LAST, 'Send for review', 'Do this when your changes are ready']);
+      main.innerHTML = `
+        <div class="wz-top"><a class="wz-exit" href="#books" data-go="#books">← My books</a><span class="wz-ind ok" id="wzInd"></span></div>
+        <div class="eb-head">${safeUrl(b.coverUrl) ? `<img src="${escapeHtml(b.coverUrl)}" alt="">` : '<div class="pc-cover"></div>'}
+          <div style="min-width:0"><h2 class="wz-h">${escapeHtml(b.title || 'Untitled book')}</h2>${pill(bookStatus(b.status))}</div></div>
+        ${b.status === 'published' ? copyLinkBtn(b) + '<p class="wz-p">Tap what you want to change. Changes save by themselves and go live shortly.</p>' : '<p class="wz-p">Tap what you want to change. Changes save by themselves.</p>'}
+        <div class="eb-list">${rows.map(r => `<button type="button" class="eb-row" data-sec="${r[0]}"><span><b>${r[1]}</b><small>${escapeHtml(r[2])}</small></span><i>›</i></button>`).join('')}</div>`;
+      main.querySelectorAll('[data-sec]').forEach(x => x.addEventListener('click', () => openSection(Number(x.dataset.sec))));
+    }
+    function paintSection() {
+      main.innerHTML = `
+        <div class="wz-top"><button type="button" class="wz-exit eb-back" id="ebBack">← All sections</button><span class="wz-ind ok" id="wzInd">All changes saved</span></div>
+        <div id="wzBody"></div>
+        <div class="wz-nav"><button type="button" class="save-btn" id="ebDone">Done</button></div>`;
+      document.getElementById('ebBack').addEventListener('click', () => openSection(-1));
+      document.getElementById('ebDone').addEventListener('click', () => openSection(-1));
+      [renderS0, renderS1, renderS2, renderS3, renderS4, renderS5][step]();
+    }
+
     function paint() {
+      if (hubMode) return step < 0 ? paintHub() : paintSection();
       const sd = STEP_NAMES.map((_, i) => i < LAST ? stepDone[i]() : false);
       main.innerHTML = `
         <div class="wz-top"><a class="wz-exit" href="#books" data-go="#books" id="wzExit">← Save &amp; exit</a><span class="wz-ind ok" id="wzInd">${editable ? 'All changes saved' : ''}</span></div>
