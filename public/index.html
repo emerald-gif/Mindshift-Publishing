@@ -83,6 +83,9 @@ footer{background:var(--dk);color:#b9c6d8;padding:48px 0 28px;font-size:.93rem}f
 .copy{grid-column:1/-1;border-top:1px solid #243349;padding-top:18px;margin-top:8px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
 
 @media(max-width:860px){nav .lk{display:none}.hero .w{grid-template-columns:1fr}.stage{margin-top:8px}.soc{grid-template-columns:1fr}.steps{grid-template-columns:1fr}footer .w{grid-template-columns:1fr}section{padding:52px 0}nav .si{display:none}}
+.t-s{display:none}nav .btn{white-space:nowrap}
+@media(max-width:560px){.t-l{display:none}.t-s{display:inline}nav .w{gap:10px}nav .cta{gap:8px;flex:none}.logo{font-size:.95rem;gap:8px;min-width:0}.logo img{width:28px;height:28px}nav .btn{min-height:36px;padding:0 14px;font-size:.84rem}.av{width:34px;height:34px}}
+@media(max-width:360px){.logo{font-size:.82rem}nav .btn{padding:0 10px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
 </style>
 </head>
@@ -90,7 +93,7 @@ footer{background:var(--dk);color:#b9c6d8;padding:48px 0 28px;font-size:.93rem}f
 <nav><div class="w">
 <a class="logo" href="/"><img src="https://mindshiftbooks.shop/MINDSHIFT.jpg" alt="">MindShift Publishing</a>
 <div class="lk"><a href="#why">Why publish</a><a href="#how">How it works</a><a href="#faq">FAQ</a><a href="https://mindshiftbooks.shop/books">Bookstore</a></div>
-<div class="cta"><a class="si" id="navSignIn" href="/login">Sign in</a><div class="acct" id="acct" hidden><button class="av" id="avBtn" type="button" aria-label="Your account"></button><div class="am" id="acctMenu" hidden><small id="acctEmail"></small><button type="button" id="acctOut">Sign out</button></div></div><a class="btn p" href="/apply">Start publishing</a></div>
+<div class="cta"><a class="si" id="navSignIn" href="/login">Sign in</a><div class="acct" id="acct" hidden><button class="av" id="avBtn" type="button" aria-label="Your account"></button><div class="am" id="acctMenu" hidden><small id="acctEmail"></small><button type="button" id="acctOut">Sign out</button></div></div><a class="btn p" href="/apply" aria-label="Start publishing"><span class="t-l">Start publishing</span><span class="t-s">Publish</span></a></div>
 </div></nav>
 
 <header class="hero"><div class="w"><div>

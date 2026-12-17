@@ -456,11 +456,17 @@ a.browse:hover svg{transform:translateX(2px);}
 .bell{position:relative}
 .bell-badge[hidden]{display:none}
 .bell-badge{position:absolute;top:-3px;right:-3px;min-width:18px;height:18px;border-radius:9px;background:#ef4444;color:#fff;font-size:.64rem;font-weight:800;display:grid;place-items:center;padding:0 4px;border:2px solid var(--c-bg,#fff);box-sizing:content-box}
-.ntf{display:flex;align-items:flex-start;gap:12px;width:100%;text-align:left;padding:14px;border:1px solid var(--c-line,#e2e8f0);border-radius:14px;background:var(--c-bg,#fff);color:var(--primary);font:inherit;cursor:pointer;position:relative}
-.ntf.unread{border-color:var(--indigo);background:linear-gradient(0deg,rgba(91,61,245,.05),rgba(91,61,245,.05)),var(--c-bg,#fff)}
-.ntf-ic{width:36px;height:36px;border-radius:50%;background:var(--c-line,#eef2f7);display:grid;place-items:center;font-size:1.05rem;flex:none}
-.ntf-tx{display:flex;flex-direction:column;gap:3px;min-width:0;flex:1;font-size:.86rem;line-height:1.4}.ntf-tx b{font-weight:800}.ntf-tx span{color:var(--c-sub2,#64748b)}.ntf-tx small{font-size:.72rem;color:var(--c-sub2,#64748b)}
-.ntf-dot{width:9px;height:9px;border-radius:50%;background:var(--indigo);flex:none;margin-top:6px}
+.ntf-top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 6px}
+.ntf-top h2{margin:0;font-size:1.3rem}
+.ntf-top button{border:0;background:none;font:inherit;font-size:.82rem;font-weight:700;color:var(--indigo);cursor:pointer}.ntf-top button:disabled{opacity:.4;cursor:default}
+.ntf-h{font-size:.82rem;font-weight:600;color:var(--c-sub2,#64748b);margin:14px 0 4px}
+.ntf{display:flex;align-items:flex-start;gap:12px;width:100%;text-align:left;padding:12px 8px;border:0;border-radius:10px;background:none;color:var(--primary);font:inherit;cursor:pointer}
+.ntf.unread{background:rgba(91,61,245,.07)}
+.ntf-ic{width:44px;height:44px;border-radius:50%;object-fit:cover;flex:none;background:#fff}
+.ntf-tx{display:flex;flex-direction:column;gap:6px;min-width:0;flex:1;font-size:.9rem;line-height:1.4}.ntf-tx b{font-weight:700;overflow-wrap:anywhere}
+.ntf-q{border-left:3px solid var(--c-line,#e2e8f0);padding-left:10px;color:var(--c-sub2,#475569);overflow-wrap:anywhere}
+.ntf-tx .ntf-q span{display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+.ntf-time{font-size:.74rem;color:var(--c-sub2,#64748b);flex:none}
 </style>
 <style>
 .field select,.field textarea{width:100%;padding:12px 13px;border-radius:10px;border:1.5px solid var(--c-line,#e2e8f0);font-size:.9rem;font-family:inherit;background:var(--c-bg,#fff);color:var(--primary);}
@@ -468,6 +474,7 @@ a.browse:hover svg{transform:translateX(2px);}
 .field textarea{resize:vertical;min-height:110px;}
 .chipset{display:flex;flex-wrap:wrap;gap:8px;}
 .chipset .chip{flex:none;}
+.eb-wrap{padding:0 22px 40px}.eb-wrap .wz-top{padding-left:0;padding-right:0;margin-bottom:12px}
 .eb-head{display:flex;gap:14px;align-items:center;margin-bottom:12px}
 .eb-head img,.eb-head .pc-cover{width:64px;height:88px;border-radius:8px;object-fit:cover;flex:none}
 .eb-head .wz-h{margin:0 0 6px;overflow-wrap:anywhere}
@@ -1018,11 +1025,11 @@ a.browse:hover svg{transform:translateX(2px);}
       ];
       if (b.status === 'unpublished') rows.push([LAST, 'Send for review', 'Do this when your changes are ready']);
       main.innerHTML = `
-        <div class="wz-top"><a class="wz-exit" href="#books" data-go="#books">← My books</a><span class="wz-ind ok" id="wzInd"></span></div>
+        <div class="eb-wrap"><div class="wz-top"><a class="wz-exit" href="#books" data-go="#books">← My books</a><span class="wz-ind ok" id="wzInd"></span></div>
         <div class="eb-head">${safeUrl(b.coverUrl) ? `<img src="${escapeHtml(b.coverUrl)}" alt="">` : '<div class="pc-cover"></div>'}
           <div style="min-width:0"><h2 class="wz-h">${escapeHtml(b.title || 'Untitled book')}</h2>${pill(bookStatus(b.status))}</div></div>
         ${b.status === 'published' ? copyLinkBtn(b) + '<p class="wz-p">Tap what you want to change. Changes save by themselves and go live shortly.</p>' : '<p class="wz-p">Tap what you want to change. Changes save by themselves.</p>'}
-        <div class="eb-list">${rows.map(r => `<button type="button" class="eb-row" data-sec="${r[0]}"><span><b>${r[1]}</b><small>${escapeHtml(r[2])}</small></span><i>›</i></button>`).join('')}</div>`;
+        <div class="eb-list">${rows.map(r => `<button type="button" class="eb-row" data-sec="${r[0]}"><span><b>${r[1]}</b><small>${escapeHtml(r[2])}</small></span><i>›</i></button>`).join('')}</div></div>`;
       main.querySelectorAll('[data-sec]').forEach(x => x.addEventListener('click', () => openSection(Number(x.dataset.sec))));
     }
     function paintSection() {
@@ -1579,14 +1586,13 @@ a.browse:hover svg{transform:translateX(2px);}
 
   // ── Notifications (bell + screen) ──────────────────────────────────────────
   const NOTIF_API = '/api/publishing/notifications';
-  const NOTIF_ICON = { sale: '💰', available: '✅', payout: '🏦', refund: '↩️', book: '📘', invite: '✉️', security: '🔒', alert: '⚠️', info: '🔔' };
   function ago(iso) {
     if (!iso) return '';
     const s = Math.max(1, Math.round((Date.now() - new Date(iso).getTime()) / 1000));
-    if (s < 60) return 'Just now';
-    if (s < 3600) return Math.round(s / 60) + ' min ago';
-    if (s < 86400) return Math.round(s / 3600) + ' hr ago';
-    if (s < 7 * 86400) return Math.round(s / 86400) + ' d ago';
+    if (s < 60) return 'now';
+    if (s < 3600) return Math.floor(s / 60) + 'm';
+    if (s < 86400) return Math.floor(s / 3600) + 'h';
+    if (s < 30 * 86400) return Math.floor(s / 86400) + 'd';
     return new Date(iso).toLocaleDateString('en-NG', { day: 'numeric', month: 'short' });
   }
   function setBell(n) {
@@ -1609,13 +1615,13 @@ a.browse:hover svg{transform:translateX(2px);}
     load(NOTIF_API, () => api(NOTIF_API), (d) => {
       setBell(d.unread || 0); lastUnread = d.unread || 0;
       main.innerHTML = `
-        ${hero('Notifications', 'Everything happening', 'Sales, payouts, invitations and account updates show up here.')}
-        <div class="qa-row"><button type="button" class="qa" id="nAll" ${d.unread ? '' : 'disabled'}>Mark all as read</button></div>
-        <div class="ds-stack" id="nList" style="margin-bottom:40px">${d.items.length ? d.items.map(n => `
+        <div class="ntf-top"><h2>Notifications</h2><button type="button" id="nAll" ${d.unread ? '' : 'disabled'}>Mark all as read</button></div>
+        <div class="ntf-h">Recent activity</div>
+        <div id="nList" style="margin-bottom:40px">${d.items.length ? d.items.map(n => `
           <button type="button" class="ntf ${n.read ? '' : 'unread'}" data-id="${escapeHtml(n.id)}" data-link="${escapeHtml(n.link || '')}">
-            <span class="ntf-ic">${NOTIF_ICON[n.kind] || NOTIF_ICON.info}</span>
-            <span class="ntf-tx"><b>${escapeHtml(n.title)}</b>${n.body ? `<span>${escapeHtml(n.body)}</span>` : ''}<small>${ago(n.createdAt)}</small></span>
-            ${n.read ? '' : '<i class="ntf-dot" aria-hidden="true"></i>'}
+            <img class="ntf-ic" src="/MINDSHIFT.jpg" alt="">
+            <span class="ntf-tx"><b>${escapeHtml(n.title)}</b>${n.body ? `<span class="ntf-q"><span>${escapeHtml(n.body)}</span></span>` : ''}</span>
+            <span class="ntf-time">${ago(n.createdAt)}</span>
           </button>`).join('') : `<div class="ds-empty">Nothing yet. New sales, payouts and updates will appear here.<br><button type="button" class="ds-btn" id="nTest" style="margin-top:12px">Send me a test notification</button><div class="ds-s" id="nTestMsg" style="margin-top:8px"></div></div>`}</div>`;
       const tb = document.getElementById('nTest');
       if (tb) tb.addEventListener('click', async () => {
