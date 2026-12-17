@@ -4,7 +4,7 @@
 // the Monday batch (run by the affiliate service) queues anything >= ₦5,000 once bank details exist, and the admin pays it.
 const express = require('express');
 const crypto = require('crypto');
-const { admin, db, requireUser, BREVO_API_KEY, BREVO_SENDER_NAME, BREVO_SENDER_EMAIL, MIN_PAYOUT, nextMondayISO } = require('../lib/shared');
+const { memo, memoDrop, admin, db, requireUser, BREVO_API_KEY, BREVO_SENDER_NAME, BREVO_SENDER_EMAIL, MIN_PAYOUT, nextMondayISO } = require('../lib/shared');
 const { CATEGORIES, BY_CODE } = require('../lib/categories');
 const cloud = require('../lib/cloudinary');
 const { notify } = require('../lib/notify');
@@ -23,7 +23,8 @@ const wrap = (fn, msg) => async (req, res) => {
 };
 
 // Platform terms (settings/publishing). Defaults: authors keep 90% of each sale; royalties stay Pending for 24 hours.
-async function getTerms() {
+const getTerms = () => memo('terms', 60000, getTermsFresh);
+async function getTermsFresh() {
   let s = {};
   try { const d = await db.collection('settings').doc('publishing').get(); if (d.exists) s = d.data() || {}; } catch (e) {}
   const r = Number(s.authorRoyaltyRate);
@@ -37,7 +38,8 @@ router.get('/api/publishing/categories', (req, res) => {
 });
 
 // The person's MindShift profile (name, picture, username) as it is on the main app right now.
-async function platformProfile(uid) {
+const platformProfile = (uid) => memo('profile:' + uid, 60000, () => platformProfileFresh(uid));
+async function platformProfileFresh(uid) {
   let u = {};
   try { const d = await db.collection('users').doc(uid).get(); if (d.exists) u = d.data() || {}; } catch (e) {}
   let name = String(u.name || u.displayName || '').trim(), photo = u.photo || '';
