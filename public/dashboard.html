@@ -1811,13 +1811,7 @@ a.browse:hover svg{transform:translateX(2px);}
             <img class="ntf-ic" src="/MINDSHIFT.jpg" alt="">
             <span class="ntf-tx"><b>${escapeHtml(n.title)}</b>${n.body ? `<span class="ntf-q"><span>${escapeHtml(n.body)}</span></span>` : ''}</span>
             <span class="ntf-time">${ago(n.createdAt)}</span>
-          </button>`).join('') : `<div class="ds-empty">Nothing yet. New sales, payouts and updates will appear here.<br><button type="button" class="ds-btn" id="nTest" style="margin-top:12px">Send me a test notification</button><div class="ds-s" id="nTestMsg" style="margin-top:8px"></div></div>`}</div>`;
-      const tb = document.getElementById('nTest');
-      if (tb) tb.addEventListener('click', async () => {
-        tb.disabled = true; const m = document.getElementById('nTestMsg');
-        try { await api(NOTIF_API + '/test', { method: 'POST' }); delete API_CACHE[NOTIF_API]; renderNotifications(); }
-        catch (e) { m.textContent = e.message; tb.disabled = false; }
-      });
+          </button>`).join('') : `<div class="ds-empty">Nothing yet. New sales, payouts and updates will appear here.</div>`}</div>`;
       document.getElementById('nAll').addEventListener('click', async (e) => {
         e.currentTarget.disabled = true;
         try { await api(NOTIF_API + '/read', { method: 'POST', body: { all: true } }); delete API_CACHE[NOTIF_API]; renderNotifications(); } catch (err) { e.currentTarget.disabled = false; }
