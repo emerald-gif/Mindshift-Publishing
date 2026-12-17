@@ -2,6 +2,8 @@
 <html lang="en">
 <head>
 <script>(function(){try{var c=localStorage.getItem('msb_theme'),d=c==='dark'||(c!=='light'&&window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches),r=document.documentElement;r.setAttribute('data-theme',d?'dark':'light');r.style.colorScheme=d?'dark':'light'}catch(e){}})()</script>
+<link rel="preconnect" href="https://www.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://identitytoolkit.googleapis.com" crossorigin>
 <script src="/theme.js" defer></script>
 <link rel="icon" href="/MINDSHIFT.jpg">
 
@@ -756,7 +758,23 @@ a.browse:hover svg{transform:translateX(2px);}
   const pill = (s) => `<span class="pill ${pillClass(s)}">${escapeHtml(s)}</span>`;
 
 
-  async function api(path, opts) {
+  // GET requests are shared while in flight and reused for a few seconds, so screens (and the background warm-up below)
+  // never repeat the same call. Any write clears everything, so you never see data older than your own change.
+  const GET_MEMO = {}, GET_TTL = 15000, NOTIF_PATH = '/api/publishing/notifications';
+  function api(path, opts) {
+    const method = (opts && opts.method) || 'GET';
+    if (method === 'GET') {
+      const m = GET_MEMO[path], ttl = path.indexOf(NOTIF_PATH) === 0 ? 0 : GET_TTL;
+      if (m && (m.pending || Date.now() - m.at < ttl)) return m.p;
+      const entry = { at: Date.now(), pending: true, p: apiRaw(path, opts) };
+      GET_MEMO[path] = entry;
+      entry.p.then(() => { entry.pending = false; entry.at = Date.now(); }, () => { if (GET_MEMO[path] === entry) delete GET_MEMO[path]; });
+      return entry.p;
+    }
+    const clear = () => { if (path.indexOf(NOTIF_PATH) !== 0) { Object.keys(GET_MEMO).forEach(k => { delete GET_MEMO[k]; }); Object.keys(API_CACHE).forEach(k => { delete API_CACHE[k]; }); } };
+    return apiRaw(path, opts).then(r => { clear(); return r; }, e => { clear(); throw e; });
+  }
+  async function apiRaw(path, opts) {
     opts = opts || {};
     const token = await window.MSBAuth.getIdToken();
     const headers = { Authorization: `Bearer ${token}` };
@@ -879,6 +897,32 @@ a.browse:hover svg{transform:translateX(2px);}
     main.insertAdjacentHTML('afterbegin', `<div class="susp-banner" id="suspBanner" role="alert"><b>Your author account is suspended</b>
       <p>Payouts are paused while it’s suspended. Your earnings history and balance are safe. <a href="mailto:${SUPPORT_EMAIL}?subject=Author%20account%20suspended">Contact support</a></p></div>`);
   }
+  // What each screen needs, by cache key. load() paints a cached copy instantly and refreshes it quietly; warm() fills
+  // these in the background right after sign-in so the first visit to a tab is instant too.
+  const K_BOOKS = 'screen:books', K_AFF = 'screen:affiliate', K_UPCOMING = 'screen:upcoming';
+  const FETCH = {
+    [K_BOOKS]: async () => { await loadCats(); return { books: await loadBooks() }; },
+    [K_AFF]: async () => { const [books, inv] = await Promise.all([loadBooks(), api('/api/publishing/affiliate/invites')]); return { books, invites: inv.invites }; },
+    [K_UPCOMING]: async () => { const [me, e] = await Promise.all([api('/api/publishing/me'), api('/api/publishing/earnings')]); return { a: me.author, e }; },
+    '/api/publishing/overview': async () => {
+      const [me, e, books] = await Promise.all([api('/api/publishing/me'), api('/api/publishing/earnings'), api('/api/publishing/books')]);
+      return { author: me.author, terms: me.terms, e, books: books.books };
+    },
+    '/api/publishing/earnings': () => api('/api/publishing/earnings'),
+    '/api/publishing/abandoned': () => api('/api/publishing/abandoned'),
+    '/api/publishing/customers': () => api('/api/publishing/customers'),
+    '/api/publishing/analytics?range=30d': () => api('/api/publishing/analytics?range=30d')
+  };
+  const warming = {};
+  function warm(keys) {
+    keys.forEach((k) => {
+      const hit = API_CACHE[k];
+      if ((hit && Date.now() - hit.at < 60000) || warming[k] || !FETCH[k]) return;
+      warming[k] = FETCH[k]().then((data) => { API_CACHE[k] = { at: Date.now(), data }; }).catch(() => {}).then(() => { delete warming[k]; });
+    });
+  }
+  const WARM_NOW = ['/api/publishing/overview', K_BOOKS, '/api/publishing/earnings', '/api/publishing/abandoned'];
+  const WARM_HEAVY = [K_AFF, K_UPCOMING, '/api/publishing/customers', '/api/publishing/analytics?range=30d'];
   async function loadBooks() { BOOKS = (await api('/api/publishing/books')).books; return BOOKS; }
   async function refreshMe() { const d = await api('/api/publishing/me'); AUTHOR = d.author; TERMS = d.terms || TERMS; return AUTHOR; }
   const bust = (...keys) => keys.forEach(k => { delete API_CACHE[k]; });
@@ -895,10 +939,7 @@ a.browse:hover svg{transform:translateX(2px);}
 
   // ── Overview ──
   function renderOverview() {
-    load('/api/publishing/overview', async () => {
-      const [me, e, books] = await Promise.all([api('/api/publishing/me'), api('/api/publishing/earnings'), api('/api/publishing/books')]);
-      return { author: me.author, terms: me.terms, e, books: books.books };
-    }, (o) => {
+    load('/api/publishing/overview', FETCH['/api/publishing/overview'], (o) => {
       AUTHOR = o.author; TERMS = o.terms || TERMS;
       const a = o.author, first = (a.penName || '').trim().split(/\s+/)[0] || 'there';
       const draft = o.books.find(x => x.status === 'draft');
@@ -935,7 +976,7 @@ a.browse:hover svg{transform:translateX(2px);}
   async function loadCats() { if (!CATS) { const d = await api('/api/publishing/categories'); CATS = d.categories; LANGS = d.languages || LANGS; } return CATS; }
 
   function renderBooks() {
-    load(async () => { await loadCats(); return { books: await loadBooks() }; }, (d) => {
+    load(K_BOOKS, FETCH[K_BOOKS], (d) => {
       dataScreen({
         title: 'Books', file: 'books', sub: 'Your ebooks. Unfinished books are saved as drafts so you can pick up where you stopped.',
         before: `<div class="bk-headline"><h2>My books</h2><p>Add, edit and share your ebooks.</p></div><div class="qa-row"><a class="qa primary" href="#books/new" data-go="#books/new">+ Add a book</a></div>`,
@@ -1375,7 +1416,7 @@ a.browse:hover svg{transform:translateX(2px);}
   }
   function renderAffiliate(arg) {
     const tab = arg === 'invite' ? 'invite' : 'open';
-    load(async () => { const [books, inv] = await Promise.all([loadBooks(), api('/api/publishing/affiliate/invites')]); return { books, invites: inv.invites }; }, (d) => {
+    load(K_AFF, FETCH[K_AFF], (d) => {
       const max = ROY();
       if (tab === 'open') {
         main.innerHTML = `${affTabs('open')}
@@ -1452,7 +1493,7 @@ a.browse:hover svg{transform:translateX(2px);}
 
   // ── Sales (royalties) ──
   function renderSales() {
-    load('/api/publishing/earnings', () => api('/api/publishing/earnings'), (e) => {
+    load('/api/publishing/earnings', FETCH['/api/publishing/earnings'], (e) => {
       dataScreen({
         tabs: salesTabs('sales'),
         title: 'Sales', file: 'royalties', sub: 'Every sale of your books and the royalty you earned.',
@@ -1501,7 +1542,7 @@ a.browse:hover svg{transform:translateX(2px);}
     });
   }
   function renderPayouts() {
-    load('/api/publishing/earnings', () => api('/api/publishing/earnings'), (e) => {
+    load('/api/publishing/earnings', FETCH['/api/publishing/earnings'], (e) => {
       dataScreen({
         title: 'Payouts', file: 'payouts', sub: 'Every payout sent, or on its way, to your bank account.',
         rows: e.payouts, placeholder: 'Search reference…',
@@ -1525,7 +1566,7 @@ a.browse:hover svg{transform:translateX(2px);}
     });
   }
   function renderUpcoming() {
-    load(async () => { const [me, e] = await Promise.all([api('/api/publishing/me'), api('/api/publishing/earnings')]); return { a: me.author, e }; }, (d) => {
+    load(K_UPCOMING, FETCH[K_UPCOMING], (d) => {
       const a = d.a, items = d.e.royalties.filter(r => r.status === 'Pending');
       const progress = Math.min(1, a.availableBalance / a.minPayout);
       const before = `<div class="ds-prog"><div class="ds-prog-top"><span>Progress to ${money(a.minPayout)} minimum</span><b>${Math.round(progress * 100)}%</b></div>
@@ -1616,7 +1657,7 @@ a.browse:hover svg{transform:translateX(2px);}
   }
 
   function renderAbandoned() {
-    load('/api/publishing/abandoned', () => api('/api/publishing/abandoned'), (d) => {
+    load('/api/publishing/abandoned', FETCH['/api/publishing/abandoned'], (d) => {
       dataScreen({
         tabs: salesTabs('abandoned'),
         title: 'Abandoned Checkout', file: 'abandoned-checkouts', sub: 'People who started checkout for one of your books but didn’t finish, with the email they entered.',
@@ -1638,7 +1679,7 @@ a.browse:hover svg{transform:translateX(2px);}
   }
 
   function renderCustomers() {
-    load('/api/publishing/customers', () => api('/api/publishing/customers'), (d) => {
+    load('/api/publishing/customers', FETCH['/api/publishing/customers'], (d) => {
       const nm = (c) => c.name || c.email.split('@')[0];
       dataScreen({
         title: 'Customers', file: 'customers', sub: 'People who bought your books. Tap a customer to see what they bought.',
@@ -2235,6 +2276,13 @@ a.browse:hover svg{transform:translateX(2px);}
       }
       AUTHOR = d.author;
       route();
+      // Warm the other tabs while the first one is on screen; the heavier ones once the menu is touched.
+      const idle = window.requestIdleCallback || ((f) => setTimeout(f, 250));
+      idle(() => warm(WARM_NOW));
+      const heavy = () => warm(WARM_HEAVY);
+      document.getElementById('menuBtn').addEventListener('click', heavy, { once: true });
+      document.addEventListener('pointerover', (ev) => { if (ev.target.closest && ev.target.closest('.sidebar')) heavy(); }, { once: true });
+      setTimeout(heavy, 3000);
     } catch (e) { main.innerHTML = `<div class="empty">Could not load your dashboard. Please refresh the page.</div>`; }
   });
 </script>
