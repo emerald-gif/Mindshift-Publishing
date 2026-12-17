@@ -567,6 +567,37 @@ a.browse:hover svg{transform:translateX(2px);}
 .wz-chk{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--c-line,#e2e8f0);font-size:.86rem}.wz-chk>span:first-child{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:.75rem;font-weight:800;flex:none}
 .wz-chk.ok>span:first-child{background:#e6f6ee;color:#0a8f5b}.wz-chk.miss>span:first-child{background:#fdeaea;color:#c62828}.wz-chk .ds-btn{margin-left:auto;padding:5px 10px}
 .wz-copy{display:flex;gap:10px;align-items:flex-start;padding:14px;border:1.5px solid var(--c-line,#e2e8f0);border-radius:12px;font-size:.84rem;line-height:1.5;margin-bottom:12px;cursor:pointer}.wz-copy input{width:20px;height:20px;margin-top:2px;flex:none}
+
+/* ── book wizard: roomier layout ── */
+.wz-prog{display:flex;gap:5px;padding:10px 20px 0}
+.wz-prog button{flex:1;height:28px;border:0;background:none;padding:0;cursor:pointer}
+.wz-prog i{display:block;height:5px;border-radius:9px;background:var(--c-line,#e2e8f0);transition:background .25s}
+.wz-prog .done i{background:#8b9cf7}.wz-prog .on i{background:linear-gradient(90deg,#5b3df5,#06b6d4)}
+.wz-meta{padding:0 20px;font-size:.78rem}
+#wzBody{padding:14px 20px 0;max-width:640px;margin:0 auto}
+#wzBody .wz-h{font-size:1.6rem;margin:6px 0 8px}
+#wzBody .wz-p{font-size:.93rem;margin:0 0 22px;line-height:1.6}
+#wzBody .card{margin:0 0 16px!important;padding:22px 18px;border-radius:22px;box-shadow:0 8px 28px -18px rgba(15,23,42,.22)}
+#wzBody .card-title{font-size:1rem;margin-bottom:8px}
+#wzBody .field{margin-bottom:24px}#wzBody .field:last-child{margin-bottom:0}
+#wzBody .field label{font-size:.88rem;margin-bottom:9px}
+#wzBody .field input:not([type=file]),#wzBody .field select,#wzBody .field textarea{width:100%;box-sizing:border-box;min-height:52px;padding:14px 15px;border-radius:14px;border:1.5px solid var(--c-line,#e2e8f0);background:var(--c-bg,#fff);color:var(--primary);font:inherit;font-size:16px}
+#wzBody .field textarea{min-height:170px;line-height:1.6}
+#wzBody .field input:focus,#wzBody .field select:focus,#wzBody .field textarea:focus{outline:none;border-color:var(--indigo);box-shadow:0 0 0 4px rgba(91,61,245,.12)}
+#wzBody .ds-s{line-height:1.55}
+#wzBody input[type=file]{display:block;width:100%;box-sizing:border-box;padding:24px 14px;margin:6px 0 12px;border:1.5px dashed var(--c-line,#cbd5e1);border-radius:16px;background:rgba(91,61,245,.04);font:inherit;font-size:.82rem;color:var(--c-sub2,#64748b);cursor:pointer}
+#wzBody input[type=file]::file-selector-button{margin-right:12px;padding:10px 18px;border:0;border-radius:99px;background:var(--indigo);color:#fff;font:inherit;font-weight:700;cursor:pointer}
+#wzBody #fCoverPrev img{display:block;width:140px!important;margin:8px auto 14px!important;aspect-ratio:2/3;object-fit:cover;box-shadow:0 14px 30px -14px rgba(15,23,42,.45)}
+#wzBody .chipset{gap:10px}#wzBody .chipset .chip{min-height:42px;padding:9px 16px}
+#wzBody .kw-grid{grid-template-columns:1fr;gap:10px}
+#wzBody .kw-cell{border-radius:14px;padding:0 14px}#wzBody .kw-cell input{font-size:16px}
+#wzBody .wz-row,#wzBody .wz-tr,#wzBody .wz-chk{padding-top:13px;padding-bottom:13px}
+#wzBody .wz-prev{padding:14px;border-radius:14px;line-height:1.55}
+#wzBody .note{line-height:1.6}
+.wz-more summary{cursor:pointer;font-weight:800}.wz-more .wz-tbl{margin-top:10px}
+.wz-nav{position:sticky;bottom:0;z-index:20;padding:12px 20px calc(14px + env(safe-area-inset-bottom,0px));margin-top:12px;background:var(--c-bg,#fff);border-top:1px solid var(--c-line,#eef2f7)}
+.wz-nav .save-btn,.wz-nav .ds-btn{min-height:52px;border-radius:99px;font-size:.95rem}
+.wz-nav .ds-btn{padding:0 22px}
 </style>
 </head>
 <body data-large-title>
@@ -1141,14 +1172,11 @@ a.browse:hover svg{transform:translateX(2px);}
       const sd = STEP_NAMES.map((_, i) => i < LAST ? stepDone[i]() : false);
       main.innerHTML = `
         <div class="wz-top"><a class="wz-exit" href="#books" data-go="#books" id="wzExit">← Save &amp; exit</a><span class="wz-ind ok" id="wzInd">${editable ? 'All changes saved' : ''}</span></div>
-        <div class="wz-steps">${STEP_NAMES.map((n, i) => `<button type="button" class="wz-step ${i === step ? 'on' : ''} ${sd[i] && i !== step ? 'done' : ''}" data-step="${i}"><span class="wz-dot">${sd[i] && i !== step ? '✓' : i + 1}</span><span class="wz-lbl">${n}</span></button>`).join('')}</div>
-        <div class="wz-bar"><i style="width:${Math.round((step + 1) / STEP_NAMES.length * 100)}%"></i></div>
-        <div class="wz-meta">Step ${step + 1} of ${STEP_NAMES.length}</div>
+        <div class="wz-prog">${STEP_NAMES.map((n, i) => `<button type="button" class="${i === step ? 'on' : sd[i] ? 'done' : ''}" data-step="${i}" aria-label="Step ${i + 1}: ${n}${sd[i] ? ', complete' : ''}"${i === step ? ' aria-current="step"' : ''}><i></i></button>`).join('')}</div>
+        <div class="wz-meta">Step ${step + 1} of ${STEP_NAMES.length}${step < LAST ? ` · Next: ${STEP_NAMES[step + 1]}` : ''}</div>
         <div id="wzBody"></div>
         <div class="wz-nav"><button type="button" class="ds-btn" id="wzBack" ${step === 0 ? 'hidden' : ''}>Back</button>
-          ${step < LAST ? `<button type="button" class="save-btn" id="wzNext">Save &amp; continue</button>` : ''}</div>`;
-      const strip = main.querySelector('.wz-steps'), onEl = strip && strip.querySelector('.wz-step.on');
-      if (onEl) strip.scrollLeft = Math.max(0, onEl.offsetLeft - (strip.clientWidth - onEl.offsetWidth) / 2);   // repainting resets the scroll — put the current step back in view
+          ${step < LAST ? `<button type="button" class="save-btn" id="wzNext">Continue</button>` : ''}</div>`;
       main.querySelectorAll('[data-step]').forEach(x => x.addEventListener('click', () => goStep(Number(x.dataset.step))));
       document.getElementById('wzBack').addEventListener('click', () => goStep(step - 1));
       const nx = document.getElementById('wzNext'); if (nx) nx.addEventListener('click', () => goStep(step + 1));
@@ -1360,11 +1388,10 @@ a.browse:hover svg{transform:translateX(2px);}
           </div>
         </div>
         <div class="card" style="margin:0 0 12px"><div class="card-title">Your royalty</div><div class="wz-roy" id="wzRoy" style="margin-top:0;border-top:0"></div></div>
-        <div class="card" style="margin:0 0 12px">
-          <div class="card-title">Royalty at a glance <span class="ds-s">(at list price)</span></div>
+        <details class="card wz-more" style="margin:0 0 12px"><summary>Royalty at a glance <span class="ds-s">(at list price)</span></summary>
           <div class="wz-tbl"><div class="wz-tr wz-th"><span>List price</span><span>You earn (${ROY()}%)</span></div>
           ${ex.map(p => `<div class="wz-tr"><span>${money(p)}</span><span>${money(p * ROY() / 100)}</span></div>`).join('')}</div>
-        </div>
+        </details>
         <div class="note" style="margin:0"><b>When you get paid.</b> After a sale your royalty is <b>Pending for ${holdText(TERMS.holdDays != null ? TERMS.holdDays : 1)}</b>, then moves to your available balance. Payouts go to your bank every Monday once you reach ${money(AUTHOR.minPayout || 5000)}.${aff ? '' : ' You can also let affiliates sell your book for a commission from the <b>Affiliate</b> tab.'}</div>`;
 
       const $ = (id) => document.getElementById(id);
