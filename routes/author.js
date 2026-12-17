@@ -46,7 +46,6 @@ async function platformProfile(uid) {
   }
   return { name: name.slice(0, 60), photo, username: u.username || '' };
 }
-const isPenName = a => typeof a.penNameCustom === 'boolean' ? a.penNameCustom : !!a.name && a.penName !== a.name;
 async function renameBooks(uid, authorName) {
   const books = await db.collection('authorBooks').where('authorUid', '==', uid).limit(400).get();
   if (!books.empty) { const batch = db.batch(); books.forEach(d => batch.update(d.ref, { authorName })); await batch.commit(); }
@@ -66,10 +65,10 @@ router.get('/api/publishing/me', requireUser, wrap(async (req, res) => {
   if (!snap.exists) return res.json({ author: null, terms: { royaltyPercent: Math.round(terms.royaltyRate * 100) } });
   const a = snap.data();
   const p = await platformProfile(req.uid);
-  // No pen name chosen: the name on their books follows their profile name.
-  if (p.name.length >= 2 && !isPenName(a) && a.penName !== p.name) {
+  // The name on their books is always their profile name.
+  if (p.name.length >= 2 && a.penName !== p.name) {
     await renameBooks(req.uid, p.name);
-    await snap.ref.update({ penName: p.name, name: p.name, penNameCustom: false });
+    await snap.ref.update({ penName: p.name, name: p.name });
     a.penName = a.name = p.name;
   }
   const earned = a.earned || 0, paidOut = a.paidOut || 0, queued = Math.max(0, a.pendingPayout || 0);
@@ -102,16 +101,6 @@ router.post('/api/publishing/join', requireUser, wrap(async (req, res) => {
   res.json({ ok: true });
 }, 'Could not set up your author profile.'));
 
-// The name readers see on the book. Also updates the author name on all their books.
-router.put('/api/publishing/profile', requireUser, wrap(async (req, res) => {
-  const me = await loadAuthor(req, res); if (!me) return;
-  const penName = String((req.body || {}).penName || '').trim().slice(0, 60);
-  if (penName.length < 2) return res.status(400).json({ error: 'Enter the name readers should see (at least 2 letters).' });
-  const p = await platformProfile(req.uid);
-  await me.ref.update({ penName, penNameCustom: penName !== p.name });
-  await renameBooks(req.uid, penName);
-  res.json({ ok: true, penName });
-}, 'Could not update your name.'));
 
 // ── Books ─────────────────────────────────────────────────────────────────
 // Created as an empty draft the moment the author starts, then saved step by step (autosave), so nothing is lost.
@@ -122,7 +111,7 @@ const bookDto = (id, b) => ({
   id, title: b.title || '', subtitle: b.subtitle || '', description: b.description || '', language: b.language || 'English',
   categoryCode: b.categoryCode || '', categoryLabel: b.categoryLabel || '', subcategories: b.subcategories || [], keywords: b.keywords || [],
   priceNGN: b.priceNGN || null, coverUrl: b.coverUrl || null, status: b.status || 'draft', sales: b.sales || 0,
-  authorName: b.authorName || '', wizardStep: Number.isInteger(b.wizardStep) ? b.wizardStep : 0,
+  shortCode: b.shortCode || '', authorName: b.authorName || '', wizardStep: Number.isInteger(b.wizardStep) ? b.wizardStep : 0,
   copyrightConfirmed: !!(b.copyright && b.copyright.confirmed), reviewNote: b.reviewNote || null,
   hasManuscript: !!(b.manuscript && b.manuscript.publicId), manuscriptKB: b.manuscript && b.manuscript.bytes ? Math.round(b.manuscript.bytes / 1024) : null, manuscriptName: b.manuscript ? b.manuscript.name || null : null,
   affiliateEnabled: b.affiliateEnabled === true, affiliatePercent: b.affiliateRate ? Math.round(b.affiliateRate * 1000) / 10 : null,
