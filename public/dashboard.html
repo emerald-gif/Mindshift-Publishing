@@ -499,10 +499,11 @@ a.browse:hover svg{transform:translateX(2px);}
 .ov{padding:16px 22px 0;display:flex;flex-direction:column;gap:12px}
 .ov-hi{display:flex;align-items:center;gap:12px}.ov-hi img{width:46px;height:46px;border-radius:50%;object-fit:cover}
 .ov-hi small{color:var(--c-sub2,#64748b);font-size:.78rem}.ov-hi h1{margin:0;font-size:1.3rem;letter-spacing:-.02em}
-.ov-bal{border-radius:20px;padding:20px;color:#fff;background:linear-gradient(135deg,#4f46e5,#0891b2)}
-.ov-bal small{opacity:.85;font-size:.8rem}.ov-bal>b{display:block;font-size:2.1rem;font-weight:900;letter-spacing:-.02em;margin:2px 0 12px}
-.ov-bar{height:6px;border-radius:6px;background:rgba(255,255,255,.28);overflow:hidden}.ov-bar i{display:block;height:100%;background:#fff}
-.ov-bal p{margin:8px 0 14px;font-size:.8rem;opacity:.9}.ov-bal a{display:inline-block;padding:9px 18px;border-radius:99px;background:#fff;color:#312e81;font-weight:800;font-size:.82rem;text-decoration:none}
+.ov-bal{border:1px solid var(--c-line,#e2e8f0);border-radius:16px;padding:14px 16px;background:var(--c-bg,#fff);color:inherit;display:grid;grid-template-columns:1fr auto;align-items:baseline;column-gap:12px}
+.ov-bal small{color:var(--c-sub2,#64748b);font-size:.74rem}.ov-bal>b{grid-column:1;display:block;font-size:1.25rem;font-weight:700;letter-spacing:-.01em;margin:2px 0 10px}
+.ov-bar{grid-column:1/-1;height:4px;border-radius:4px;background:var(--c-bg2,#f1f5f9);overflow:hidden}.ov-bar i{display:block;height:100%;background:var(--indigo,#4f46e5);border-radius:4px}
+.ov-bal p{grid-column:1/-1;margin:8px 0 0;font-size:.76rem;color:var(--c-sub2,#64748b)}
+.ov-bal a{grid-column:2;grid-row:1/3;align-self:center;color:var(--indigo,#4f46e5);font-weight:700;font-size:.8rem;text-decoration:none;white-space:nowrap}
 .ov-stats{display:grid;grid-template-columns:repeat(3,1fr);border:1px solid var(--c-line,#e2e8f0);border-radius:16px;background:var(--c-bg,#fff);text-align:center}
 .ov-stats div{display:flex;flex-direction:column;padding:12px 4px;min-width:0}.ov-stats div+div{border-left:1px solid var(--c-line,#e2e8f0)}
 .ov-stats b{font-size:.98rem;overflow-wrap:anywhere}.ov-stats small{font-size:.7rem;color:var(--c-sub2,#64748b)}
@@ -907,7 +908,7 @@ a.browse:hover svg{transform:translateX(2px);}
             <small>Available balance</small><b>${money(a.availableBalance)}</b>
             <div class="ov-bar"><i style="width:${Math.min(100, Math.round(a.availableBalance / min * 100))}%"></i></div>
             <p>${ready ? 'You’ve reached the payout minimum.' : money(min - a.availableBalance) + ' more to reach the ' + money(min) + ' payout minimum.'}</p>
-            <a href="#wallet" data-go="#wallet">Open wallet</a>
+            <a href="#wallet" data-go="#wallet">Open wallet ›</a>
           </div>
           <div class="ov-stats"><div><b>${nf.format(a.sales)}</b><small>Books sold</small></div><div><b>${money(a.pendingRoyalty)}</b><small>Pending</small></div><div><b>${money(a.totalEarned)}</b><small>Total earned</small></div></div>
           <div class="ov-acts"><a class="main" href="#books/new" data-go="#books/new">+ Add a book</a><a href="#books" data-go="#books">My books</a><a href="#affiliate" data-go="#affiliate">Affiliate</a></div>
