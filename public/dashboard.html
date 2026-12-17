@@ -481,7 +481,7 @@ a.browse:hover svg{transform:translateX(2px);}
 #wzBody{padding:6px 22px 0}
 .wz-h{font-size:1.25rem;letter-spacing:-.02em;margin:10px 0 4px}.wz-p{font-size:.86rem;color:var(--c-sub2,#64748b);margin:0 0 14px;line-height:1.5}
 .wz-nav{display:flex;gap:10px;align-items:center;padding:16px 22px 40px}.wz-nav .save-btn{flex:1;margin:0}
-.wz-av{width:44px;height:44px;border-radius:50%;background:linear-gradient(135deg,#5b3df5,#06b6d4);color:#fff;display:grid;place-items:center;font-weight:800;font-size:1.1rem;flex:none}
+.wz-av{width:44px;height:44px;border-radius:50%;background:linear-gradient(135deg,#5b3df5,#06b6d4);color:#fff;display:grid;place-items:center;font-weight:800;font-size:1.1rem;flex:none;object-fit:cover}
 .wz-prev{margin-top:12px;padding:10px 12px;border-radius:10px;background:var(--c-line,#eef2f7);font-size:.84rem;display:flex;flex-direction:column;gap:2px}.wz-prev span{font-size:.7rem;color:var(--c-sub2,#64748b);text-transform:uppercase;letter-spacing:.04em}
 .kw-box{display:flex;flex-wrap:wrap;gap:6px;padding:8px;border:1.5px solid var(--c-line,#e2e8f0);border-radius:10px;background:var(--c-bg,#fff)}
 .kw-box input{flex:1;min-width:120px;border:0!important;outline:0!important;padding:6px!important;background:transparent!important}
@@ -1010,13 +1010,13 @@ a.browse:hover svg{transform:translateX(2px);}
 
     // 1 · Creator profile
     function renderS0() {
-      const init = (AUTHOR.penName || '?').trim().charAt(0).toUpperCase();
+      const init = (AUTHOR.profileName || AUTHOR.penName || '?').trim().charAt(0).toUpperCase();
       document.getElementById('wzBody').innerHTML = head('Creator profile', 'This is how you appear to readers on your book.') + `
         <div class="card" style="margin:0 0 12px">
-          <div style="display:flex;align-items:center;gap:12px;margin-bottom:14px"><div class="wz-av">${escapeHtml(init)}</div>
-            <div><div style="font-weight:800">Signed in as</div><div class="ds-s">${escapeHtml(AUTHOR.email || '')}</div></div></div>
+          <div style="display:flex;align-items:center;gap:12px;margin-bottom:14px">${safeUrl(AUTHOR.photo) ? `<img class="wz-av" src="${escapeHtml(AUTHOR.photo)}" alt="" referrerpolicy="no-referrer">` : `<div class="wz-av">${escapeHtml(init)}</div>`}
+            <div style="min-width:0"><a href="https://mindshiftbooks.shop/${AUTHOR.username ? 'profile/@' + encodeURIComponent(AUTHOR.username) : 'profile'}" target="_blank" rel="noopener" style="font-weight:800;color:inherit">${escapeHtml(AUTHOR.profileName || AUTHOR.penName || '')}</a><div class="ds-s" style="overflow-wrap:anywhere">${escapeHtml(AUTHOR.email || '')}</div></div></div>
           <div class="field"><label for="wzName">Name shown on your book</label><input id="wzName" maxlength="60" autocomplete="name" value="${escapeHtml(AUTHOR.penName || '')}"></div>
-          <div class="ds-s">This is the author name readers will see — on the book page, in the store and in their library. It starts as your account name; change it if you publish under a pen name.</div>
+          <div class="ds-s">This is the author name readers will see — on the book page, in the store and in their library. It matches your MindShift profile name, and readers can tap it to open your profile. If you use a pen name, your profile stays private.</div>
           <div class="wz-prev" id="wzPrev"></div>
         </div>
         <div class="note" style="margin:0">Your royalties are paid to the bank account you add in <b>Payout Settings</b>. No separate sign-up needed.</div>`;
