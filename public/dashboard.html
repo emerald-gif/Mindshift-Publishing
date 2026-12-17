@@ -479,6 +479,23 @@ a.browse:hover svg{transform:translateX(2px);}
 .field textarea{resize:vertical;min-height:110px;}
 .chipset{display:flex;flex-wrap:wrap;gap:8px;}
 .chipset .chip{flex:none;}
+.bk-headline{padding:18px 22px 0}.bk-headline h2{margin:0;font-size:1.45rem;letter-spacing:-.02em}.bk-headline p{margin:4px 0 0;font-size:.86rem;color:var(--c-sub2,#64748b)}
+.pill.draft{background:rgba(100,116,139,.14);color:#475569}.pill.in-review{background:rgba(245,158,11,.15);color:#b45309}.pill.published{background:rgba(22,163,74,.13);color:#15803d}.pill.unpublished{background:rgba(220,38,38,.11);color:#b91c1c}
+.bk-card{box-shadow:0 6px 20px rgba(15,23,42,.06);border-color:var(--c-line,#e2e8f0)}
+.bk-main{display:flex;gap:14px}
+.bk-cover{width:84px;height:120px;border-radius:8px;object-fit:cover;flex:none;background:var(--c-bg2,#f1f5f9);box-shadow:0 4px 12px rgba(15,23,42,.16)}
+.bk-nocover{display:grid;place-items:center;font-size:.7rem;color:var(--c-sub2,#64748b);box-shadow:none}
+.bk-info{min-width:0;flex:1;display:flex;flex-direction:column;align-items:flex-start;gap:5px}
+.bk-info h3{margin:0;font-size:1rem;font-weight:800;line-height:1.3;overflow-wrap:anywhere}
+.bk-cat{font-size:.76rem;color:var(--c-sub2,#64748b)}.bk-price{font-size:1.1rem;font-weight:900;margin-top:auto}
+.bk-stats{display:grid;grid-template-columns:repeat(3,1fr);border:1px solid var(--c-line,#e2e8f0);border-radius:12px;text-align:center}
+.bk-stats div{padding:9px 4px;display:flex;flex-direction:column}.bk-stats div+div{border-left:1px solid var(--c-line,#e2e8f0)}
+.bk-stats b{font-size:.95rem}.bk-stats small{font-size:.68rem;color:var(--c-sub2,#64748b)}
+.bk-progress{font-size:.76rem;color:var(--c-sub2,#64748b);display:flex;flex-direction:column;gap:6px}
+.bk-progress div{height:5px;border-radius:5px;background:var(--c-line,#e2e8f0);overflow:hidden}.bk-progress i{display:block;height:100%;background:var(--indigo)}
+.bk-actions{display:flex;gap:8px}.bk-actions .save-btn{flex:1;margin:0}
+.bk-actions [data-copylink]{flex:1;width:auto!important;margin:0!important;justify-content:center;overflow-wrap:anywhere}
+.bk-extra{display:flex;justify-content:center;gap:20px}.bk-extra button{border:0;background:none;font:inherit;font-size:.78rem;font-weight:700;color:var(--c-sub2,#64748b);cursor:pointer;padding:4px}.bk-extra .danger{color:#b91c1c}
 .eb-wrap{padding:0 22px 40px}.eb-wrap .wz-top{padding-left:0;padding-right:0;margin-bottom:12px}
 .eb-head{display:flex;gap:14px;align-items:center;margin-bottom:12px}
 .eb-head img,.eb-head .pc-cover{width:64px;height:88px;border-radius:8px;object-fit:cover;flex:none}
@@ -894,7 +911,7 @@ a.browse:hover svg{transform:translateX(2px);}
     load(async () => { await loadCats(); return { books: await loadBooks() }; }, (d) => {
       dataScreen({
         title: 'Books', file: 'books', sub: 'Your ebooks. Unfinished books are saved as drafts so you can pick up where you stopped.',
-        before: `<div class="qa-row"><a class="qa primary" href="#books/new" data-go="#books/new">Add a Book</a></div>`,
+        before: `<div class="bk-headline"><h2>My books</h2><p>Add, edit and share your ebooks.</p></div><div class="qa-row"><a class="qa primary" href="#books/new" data-go="#books/new">+ Add a book</a></div>`,
         rows: d.books, placeholder: 'Search your books…',
         statuses: ['Draft', 'In review', 'Published', 'Unpublished'], statusOf: r => bookStatus(r.status),
         searchText: r => `${r.title} ${r.categoryLabel}`, empty: 'No books yet. Tap “Add a Book” to start.',
@@ -906,18 +923,22 @@ a.browse:hover svg{transform:translateX(2px);}
         summary: (rs) => [['Books', nf.format(rs.length)], ['Published', nf.format(rs.filter(r => r.status === 'published').length)], ['Copies Sold', nf.format(rs.reduce((t, r) => t + r.sales, 0))], ['Drafts', nf.format(rs.filter(r => r.status === 'draft').length)]],
         row: r => {
           const draft = r.status === 'draft';
-          return `<div class="pcard"><div class="pc-top">
-          ${safeUrl(r.coverUrl) ? `<img class="pc-cover" src="${escapeHtml(r.coverUrl)}" alt="" loading="lazy">` : `<div class="pc-cover"></div>`}
-          <div class="pc-info"><div class="pc-title">${escapeHtml(r.title || 'Untitled book')}</div>
-          <div class="pc-meta">${r.categoryLabel ? escapeHtml(r.categoryLabel) + ' · ' : ''}${nf.format(r.sales)} sold</div>
-          ${r.priceNGN ? `<div class="pc-price">${money(r.priceNGN)}</div>` : ''}</div>
-          ${pill(bookStatus(r.status))}</div>
-          ${draft ? `<div class="pc-earn"><span class="tag">Step ${r.wizardStep + 1} of ${STEP_NAMES.length} · ${escapeHtml(STEP_NAMES[r.wizardStep] || '')}</span>${r.discountActive ? `<span class="tag">${r.discountPercent}% off</span>` : ''}</div>`
-                  : `<div class="pc-earn"><span class="tag">You earn ${ROY()}%</span>${r.affiliateEnabled ? `<span class="tag">Affiliate ${r.affiliatePercent}%</span>` : ''}${r.discountActive ? `<span class="tag">${r.discountPercent}% off${r.discountEndsAt ? ' · until ' + fmtDate(new Date(r.discountEndsAt).toISOString()) : ''}</span>` : ''}</div>`}
-          <div style="display:flex;gap:8px;margin-top:10px"><button type="button" class="save-btn" style="margin:0;flex:1" data-edit="${escapeHtml(r.id)}">${draft ? 'Continue' : 'Edit details'}</button>
-          ${r.discountActive ? `<button type="button" class="ds-btn" data-enddisc="${escapeHtml(r.id)}">End discount</button>` : ''}
-          ${draft && !r.sales ? `<button type="button" class="ds-btn" data-del="${escapeHtml(r.id)}">Delete</button>` : ''}</div>
-          ${r.status === 'published' ? copyLinkBtn(r) : ''}</div>`;
+          const off = r.discountActive ? `<span class="tag green">${r.discountPercent}% off${r.discountEndsAt ? ' until ' + fmtDate(new Date(r.discountEndsAt).toISOString()) : ''}</span>` : '';
+          const extra = `${r.discountActive ? `<button type="button" data-enddisc="${escapeHtml(r.id)}">End discount</button>` : ''}${draft && !r.sales ? `<button type="button" class="danger" data-del="${escapeHtml(r.id)}">Delete draft</button>` : ''}`;
+          return `<article class="pcard bk-card">
+          <div class="bk-main">
+            ${safeUrl(r.coverUrl) ? `<img class="bk-cover" src="${escapeHtml(r.coverUrl)}" alt="" loading="lazy">` : `<div class="bk-cover bk-nocover">No cover</div>`}
+            <div class="bk-info">${pill(bookStatus(r.status))}
+              <h3>${escapeHtml(r.title || 'Untitled book')}</h3>
+              ${r.categoryLabel ? `<div class="bk-cat">${escapeHtml(r.categoryLabel)}</div>` : ''}
+              ${r.priceNGN ? `<div class="bk-price">${money(r.priceNGN)}</div>` : ''}</div>
+          </div>
+          ${draft ? `<div class="bk-progress"><span>Step ${r.wizardStep + 1} of ${STEP_NAMES.length} · ${escapeHtml(STEP_NAMES[r.wizardStep] || '')}</span><div><i style="width:${Math.round((r.wizardStep + 1) / STEP_NAMES.length * 100)}%"></i></div></div>`
+                  : `<div class="bk-stats"><div><b>${nf.format(r.sales)}</b><small>Sold</small></div><div><b>${ROY()}%</b><small>You earn</small></div><div><b>${r.affiliateEnabled ? r.affiliatePercent + '%' : 'Off'}</b><small>Affiliate</small></div></div>`}
+          ${off ? `<div>${off}</div>` : ''}
+          <div class="bk-actions"><button type="button" class="save-btn" data-edit="${escapeHtml(r.id)}">${draft ? 'Continue' : 'Edit'}</button>
+            ${r.status === 'published' ? copyLinkBtn(r) : ''}</div>
+          ${extra ? `<div class="bk-extra">${extra}</div>` : ''}</article>`;
         },
         exportCols: [['Title', r => r.title], ['Category', r => r.categoryLabel], ['Price', r => r.priceNGN], ['Status', r => bookStatus(r.status)], ['Sold', r => r.sales]]
       });
