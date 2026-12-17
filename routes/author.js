@@ -231,7 +231,9 @@ router.delete('/api/publishing/books/:id', requireUser, wrap(async (req, res) =>
   const snap = await ref.get();
   if (!snap.exists || snap.data().authorUid !== req.uid) return res.status(404).json({ error: 'Book not found.' });
   if ((snap.data().status || 'draft') !== 'draft' || (snap.data().sales || 0) > 0) return res.status(400).json({ error: 'Only unpublished drafts can be deleted.' });
+  const b = snap.data();
   await ref.delete();
+  await Promise.all([cloud.removePdf(b.manuscript && b.manuscript.publicId), cloud.removePdf(b.preview && b.preview.publicId), cloud.removeCover(b.coverUrl)]);
   res.json({ ok: true });
 }, 'Could not delete that draft.'));
 
@@ -275,7 +277,9 @@ router.put('/api/publishing/books/:id/manuscript', requireUser, wrap(async (req,
   if (!new RegExp('^mindshift-manuscripts/' + bk.ref.id + '_[a-f0-9]{8}\\.pdf$').test(publicId)) return res.status(400).json({ error: 'That upload is not valid for this book.' });
   const bytes = Math.max(0, Math.round(Number((req.body || {}).bytes) || 0));
   const name = String((req.body || {}).name || '').slice(0, 120);
+  const old = bk.data.manuscript && bk.data.manuscript.publicId;
   await bk.ref.update({ manuscript: { publicId, bytes, name, uploadedAt: TS.now() }, updatedAt: TS.now() });
+  if (old && old !== publicId) await cloud.removePdf(old);
   res.json({ ok: true });
 }, 'Could not save your PDF.'));
 
@@ -284,16 +288,21 @@ router.put('/api/publishing/books/:id/preview', requireUser, wrap(async (req, re
   const bk = await ownBook(req, res); if (!bk) return;
   if (typeof (req.body || {}).auto === 'boolean') {   // the author's answer to "shall we create one for you?"
     await bk.ref.update({ previewAuto: req.body.auto, updatedAt: TS.now() });
+    if (!req.body.auto && bk.data.manuscript) await cloud.removeStorePreview(bk.data.manuscript.publicId);
     return res.json({ ok: true });
   }
   if ((req.body || {}).remove === true) {
     await bk.ref.update({ preview: null, previewAuto: null, updatedAt: TS.now() });
+    if (bk.data.preview) await cloud.removePdf(bk.data.preview.publicId);
     return res.json({ ok: true });
   }
   const publicId = String((req.body || {}).publicId || '');
   if (!new RegExp('^mindshift-manuscripts/' + bk.ref.id + '_preview_[a-f0-9]{8}\\.pdf$').test(publicId)) return res.status(400).json({ error: 'That upload is not valid for this book.' });
   const name = String((req.body || {}).name || '').slice(0, 120);
+  const old = bk.data.preview && bk.data.preview.publicId;
   await bk.ref.update({ preview: { publicId, name, uploadedAt: TS.now() }, updatedAt: TS.now() });
+  if (old && old !== publicId) await cloud.removePdf(old);
+  if (bk.data.manuscript) await cloud.removeStorePreview(bk.data.manuscript.publicId);   // the automatic one is no longer used
   res.json({ ok: true });
 }, 'Could not save your preview.'));
 
@@ -302,7 +311,10 @@ router.put('/api/publishing/books/:id/cover', requireUser, wrap(async (req, res)
   const url = String((req.body || {}).url || '');
   const prefix = `https://res.cloudinary.com/${cloud.CLOUD}/image/upload/`;
   if (!url.startsWith(prefix) || !url.includes(`/mindshift-covers/${bk.ref.id}_`) || url.length > 400) return res.status(400).json({ error: 'That upload is not valid for this book.' });
+  const old = bk.data.coverUrl;
   await bk.ref.update({ coverUrl: url, updatedAt: TS.now() });
+  // a cover that has been on sale may still appear in emails and shared cards, so only unused ones are removed
+  if (old && old !== url && (bk.data.status || 'draft') === 'draft' && !(bk.data.sales > 0)) await cloud.removeCover(old);
   res.json({ ok: true, url });
 }, 'Could not save your cover.'));
 
