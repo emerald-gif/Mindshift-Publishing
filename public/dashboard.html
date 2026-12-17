@@ -606,6 +606,10 @@ a.browse:hover svg{transform:translateX(2px);}
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1.4"/><circle cx="18" cy="21" r="1.4"/><path d="M2 3h2l2.6 12.4a2 2 0 002 1.6h8.8a2 2 0 002-1.5L21 8H6"/><path d="M10 9l4 4M14 9l-4 4"/></svg>
       Abandoned Checkout
     </button>
+    <button class="nav-item sub" data-view="customers" data-go="#customers">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0113 0"/><path d="M16 4.5a3.5 3.5 0 010 7"/><path d="M18 14.2a6.5 6.5 0 013.5 5.8"/></svg>
+      Customers
+    </button>
 
     <div class="nav-group">Wallet</div>
     <button class="nav-item sub" data-view="wallet" data-go="#wallet">
@@ -1615,9 +1619,9 @@ a.browse:hover svg{transform:translateX(2px);}
     load('/api/publishing/abandoned', () => api('/api/publishing/abandoned'), (d) => {
       dataScreen({
         tabs: salesTabs('abandoned'),
-        title: 'Abandoned Checkout', file: 'abandoned-checkouts', sub: 'People who started checkout for one of your books but didn’t finish. We don’t show who they are.',
-        rows: d.rows, placeholder: 'Search book…', range: true,
-        statuses: ['Abandoned', 'In progress'], statusOf: r => r.status, dateOf: r => r.startedAt, searchText: r => r.title,
+        title: 'Abandoned Checkout', file: 'abandoned-checkouts', sub: 'People who started checkout for one of your books but didn’t finish, with the email they entered.',
+        rows: d.rows, placeholder: 'Search email or book…', range: true,
+        statuses: ['Abandoned', 'In progress'], statusOf: r => r.status, dateOf: r => r.startedAt, searchText: r => `${r.title} ${r.email || ''} ${r.name || ''}`,
         empty: 'No abandoned checkouts. Nice.',
         before: d.recovered ? `<div class="note" style="margin-top:0">${nf.format(d.recovered)} buyer${d.recovered === 1 ? '' : 's'} left, then came back and bought — those aren’t counted here.</div>` : '',
         sorts: [
@@ -1627,8 +1631,37 @@ a.browse:hover svg{transform:translateX(2px);}
         ],
         summary: (rs) => [['Abandoned', nf.format(rs.filter(r => r.status === 'Abandoned').length)], ['Potential Sales', money(rs.filter(r => r.status === 'Abandoned').reduce((t, r) => t + r.amount, 0))],
                           ['In Progress', nf.format(rs.filter(r => r.status === 'In progress').length)], ['Recovered', nf.format(d.recovered)]],
-        row: r => dsRow(escapeHtml(r.title), `Started ${fmtDateTime(r.startedAt)}`, money(r.amount), pill(r.status)),
-        exportCols: [['Started', r => r.startedAt], ['Book', r => r.title], ['Amount', r => r.amount], ['Status', r => r.status]]
+        row: r => dsRow(r.email ? `<a href="mailto:${escapeHtml(r.email)}" style="color:inherit;text-decoration:none">${escapeHtml(r.email)}</a>` : '<span style="opacity:.6">Email not captured</span>', `${escapeHtml(r.title)}${r.name ? ' · ' + escapeHtml(r.name) : ''} · Started ${fmtDateTime(r.startedAt)}`, money(r.amount), pill(r.status)),
+        exportCols: [['Started', r => r.startedAt], ['Email', r => r.email || ''], ['Name', r => r.name || ''], ['Book', r => r.title], ['Amount', r => r.amount], ['Status', r => r.status]]
+      });
+    });
+  }
+
+  function renderCustomers() {
+    load('/api/publishing/customers', () => api('/api/publishing/customers'), (d) => {
+      const nm = (c) => c.name || c.email.split('@')[0];
+      dataScreen({
+        title: 'Customers', file: 'customers', sub: 'People who bought your books. Tap a customer to see what they bought.',
+        rows: d.customers, placeholder: 'Search name or email…',
+        searchText: r => `${r.email} ${r.name || ''}`, empty: 'No customers yet. They’ll appear here after your first sale.',
+        before: d.withoutEmail ? `<div class="note" style="margin-top:0">${nf.format(d.withoutEmail)} earlier sale${d.withoutEmail === 1 ? '' : 's'} happened before customer emails were saved, so they aren’t listed.</div>` : '',
+        sorts: [
+          { k: 'recent', label: 'Most recent', cmp: (a, b) => dsDate(b.lastAt) - dsDate(a.lastAt) },
+          { k: 'spent', label: 'Top spenders', cmp: (a, b) => b.spent - a.spent },
+          { k: 'az', label: 'Name A–Z', cmp: (a, b) => nm(a).localeCompare(nm(b)) }
+        ],
+        summary: (rs) => [['Customers', nf.format(rs.length)], ['Repeat Buyers', nf.format(rs.filter(r => r.orders > 1).length)],
+                          ['Books Bought', nf.format(rs.reduce((t, r) => t + r.books, 0))], ['Total Spent', money(rs.reduce((t, r) => t + r.spent, 0))]],
+        row: r => `<div class="cu-card" data-cu="${escapeHtml(r.email)}" style="cursor:pointer">${dsRow(escapeHtml(nm(r)), `${escapeHtml(r.email)}<br>${nf.format(r.books)} book${r.books === 1 ? '' : 's'} · Last ${fmtDate(r.lastAt)}`, money(r.spent), r.orders > 1 ? pill('Repeat') : '')}<div class="cu-more" hidden></div></div>`,
+        exportCols: [['Name', r => r.name || ''], ['Email', r => r.email], ['Orders', r => r.orders], ['Books bought', r => r.books], ['Total spent', r => r.spent], ['First purchase', r => r.firstAt], ['Last purchase', r => r.lastAt]]
+      });
+      const byEmail = {}; d.customers.forEach(c => { byEmail[c.email] = c; });
+      document.getElementById('dsList').addEventListener('click', (e) => {
+        if (e.target.closest('a')) return;
+        const card = e.target.closest('[data-cu]'); if (!card) return;
+        const box = card.querySelector('.cu-more'), c = byEmail[card.dataset.cu]; if (!c) return;
+        if (!box.innerHTML) box.innerHTML = `<div class="ds-x" style="margin:-4px 0 8px;padding:10px 14px"><b>Customer details</b><br>Email: <a href="mailto:${escapeHtml(c.email)}" style="color:var(--indigo);font-weight:700">${escapeHtml(c.email)}</a><br>Customer since ${fmtDate(c.firstAt)} · ${nf.format(c.orders)} order${c.orders === 1 ? '' : 's'}<br><br>${c.purchases.map(p => `${escapeHtml(p.book)} — ${money(p.amount)} · ${fmtDate(p.date)}`).join('<br>')}</div>`;
+        box.hidden = !box.hidden;
       });
     });
   }
@@ -1718,7 +1751,7 @@ a.browse:hover svg{transform:translateX(2px);}
   })();
 
   // ── Router ──
-  const VIEWS = ['overview', 'notifications', 'books', 'affiliate', 'analytics', 'sales', 'abandoned', 'wallet', 'payouts', 'upcoming', 'settings'];
+  const VIEWS = ['overview', 'notifications', 'books', 'affiliate', 'analytics', 'sales', 'abandoned', 'customers', 'wallet', 'payouts', 'upcoming', 'settings'];
   function parseHash() {
     const parts = (location.hash || '').replace(/^#/, '').split('/');
     return { view: VIEWS.includes(parts[0]) ? parts[0] : 'overview', arg: parts[1] ? decodeURIComponent(parts[1]) : null };
@@ -1739,6 +1772,7 @@ a.browse:hover svg{transform:translateX(2px);}
     if (view === 'analytics') return renderAnalytics(arg || '30d');
     if (view === 'sales') return renderSales();
     if (view === 'abandoned') return renderAbandoned();
+    if (view === 'customers') return renderCustomers();
     if (view === 'wallet') return renderWallet();
     if (view === 'payouts') return renderPayouts();
     if (view === 'upcoming') return renderUpcoming();
