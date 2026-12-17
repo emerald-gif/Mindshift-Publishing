@@ -462,7 +462,10 @@ a.browse:hover svg{transform:translateX(2px);}
 #ntfScreen{position:fixed;inset:0;z-index:1000;display:flex;flex-direction:column;background:var(--c-bg,#fff);color:var(--primary)}
 .ntf-bar{display:flex;align-items:center;gap:10px;padding:calc(env(safe-area-inset-top,0px) + 10px) 14px 10px;border-bottom:1px solid var(--c-line,#e2e8f0)}
 .ntf-bar h2{margin:0;font-size:1.15rem}
-.ntf-bar button{width:42px;height:42px;border:0;border-radius:50%;background:none;color:inherit;font-size:1.5rem;cursor:pointer}
+.ntf-bar{justify-content:flex-start!important}
+.ntf-bar button{width:44px;height:44px;flex:none;display:grid;place-items:center;padding:0;border:0;border-radius:50%;background:var(--c-line,#f1f5f9);color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.ntf-bar button:active{transform:scale(.93)}
+.ntf-bar button svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 .ntf-body{flex:1;overflow-y:auto;overscroll-behavior:contain;width:100%;max-width:640px;margin:0 auto;padding:4px 12px calc(env(safe-area-inset-bottom,0px) + 16px);box-sizing:border-box}
 .ntf-body>.ntf-h{padding:0 8px}
 .ntf-top button{border:0;background:none;font:inherit;font-size:.82rem;font-weight:700;color:var(--indigo);cursor:pointer}.ntf-top button:disabled{opacity:.4;cursor:default}
@@ -612,10 +615,6 @@ a.browse:hover svg{transform:translateX(2px);}
     <button class="nav-item active" data-view="overview" data-go="#overview">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg>
       Overview
-    </button>
-    <button class="nav-item" data-view="notifications" data-go="#notifications">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 10-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 01-3.4 0"/></svg>
-      Notifications
     </button>
     <button class="nav-item" data-view="books" data-go="#books">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5a2 2 0 012-2h12v16H6a2 2 0 00-2 2V5z"/><path d="M4 19a2 2 0 012-2h12"/></svg>
@@ -1816,7 +1815,7 @@ a.browse:hover svg{transform:translateX(2px);}
     let el = document.getElementById('ntfScreen');
     if (el) return el;
     el = document.createElement('div'); el.id = 'ntfScreen';
-    el.innerHTML = '<header class="ntf-bar"><button type="button" data-ntfback aria-label="Back">←</button><h2>Notifications</h2></header><div class="ntf-body"><p class="ntf-h">Loading…</p></div>';
+    el.innerHTML = '<header class="ntf-bar"><button type="button" data-ntfback aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h2>Notifications</h2></header><div class="ntf-body"><p class="ntf-h">Loading…</p></div>';
     el.addEventListener('click', (e) => { if (e.target.closest('[data-ntfback]')) { if (seenOtherView) history.back(); else go('#overview'); } });
     document.body.appendChild(el); document.body.style.overflow = 'hidden';
     return el;
