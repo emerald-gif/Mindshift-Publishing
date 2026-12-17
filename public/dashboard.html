@@ -788,6 +788,20 @@ a.browse:hover svg{transform:translateX(2px);}
   let TERMS = { royaltyPercent: 90, holdDays: 1 };
   let CATS = null, BOOKS = null;
   const ROY = () => TERMS.royaltyPercent || 90;
+  // The book's public store link: the short one once it exists, otherwise the full book page address.
+  const bookLink = (r) => 'https://mindshiftbooks.shop/' + (r.shortCode ? encodeURIComponent(r.shortCode) : 'review?id=' + encodeURIComponent(r.id));
+  const copyLinkBtn = (r) => `<button type="button" class="ds-btn" data-copylink="${escapeHtml(bookLink(r))}" style="width:100%;margin-top:8px">Copy book link</button>`;
+  document.addEventListener('click', async (e) => {
+    const btn = e.target.closest('[data-copylink]'); if (!btn) return;
+    const link = btn.dataset.copylink;
+    let ok = false;
+    try { await navigator.clipboard.writeText(link); ok = true; } catch (err) {
+      const t = document.createElement('textarea'); t.value = link; t.style.cssText = 'position:fixed;opacity:0';
+      document.body.appendChild(t); t.select(); try { ok = document.execCommand('copy'); } catch (x) {} t.remove();
+    }
+    btn.textContent = ok ? 'Link copied ✓' : link;   // if copying is blocked, show the link so it can be copied by hand
+    if (ok) setTimeout(() => { btn.textContent = 'Copy book link'; }, 2000);
+  });
   const bookStatus = (s) => ({ draft: 'Draft', review: 'In review', published: 'Published', unpublished: 'Unpublished' }[s] || 'Draft');
   const isSuspended = () => !!(AUTHOR && (AUTHOR.status || 'active') !== 'active');
   const SUPPORT_EMAIL = 'contact@mindshiftbooks.shop';
@@ -874,7 +888,8 @@ a.browse:hover svg{transform:translateX(2px);}
                   : `<div class="pc-earn"><span class="tag">You earn ${ROY()}%</span>${r.affiliateEnabled ? `<span class="tag">Affiliate ${r.affiliatePercent}%</span>` : ''}${r.discountActive ? `<span class="tag">${r.discountPercent}% off${r.discountEndsAt ? ' · until ' + fmtDate(new Date(r.discountEndsAt).toISOString()) : ''}</span>` : ''}</div>`}
           <div style="display:flex;gap:8px;margin-top:10px"><button type="button" class="save-btn" style="margin:0;flex:1" data-edit="${escapeHtml(r.id)}">${draft ? 'Continue' : 'Edit details'}</button>
           ${r.discountActive ? `<button type="button" class="ds-btn" data-enddisc="${escapeHtml(r.id)}">End discount</button>` : ''}
-          ${draft && !r.sales ? `<button type="button" class="ds-btn" data-del="${escapeHtml(r.id)}">Delete</button>` : ''}</div></div>`;
+          ${draft && !r.sales ? `<button type="button" class="ds-btn" data-del="${escapeHtml(r.id)}">Delete</button>` : ''}</div>
+          ${r.status === 'published' ? copyLinkBtn(r) : ''}</div>`;
         },
         exportCols: [['Title', r => r.title], ['Category', r => r.categoryLabel], ['Price', r => r.priceNGN], ['Status', r => bookStatus(r.status)], ['Sold', r => r.sales]]
       });
@@ -965,19 +980,7 @@ a.browse:hover svg{transform:translateX(2px);}
       ['Cover image', !!b.coverUrl, 3], ['Book PDF', !!b.hasManuscript, 3], ['Price', Number(b.priceNGN) >= 500, 4]
     ];
 
-    let nameBusy = null;   // blur + "Save & continue" can fire together — share one request
-    function saveName() { if (!nameBusy) nameBusy = saveNameNow().finally(() => { nameBusy = null; }); return nameBusy; }
-    async function saveNameNow() {
-      const el = document.getElementById('wzName'); if (!el) return true;
-      const v = el.value.trim();
-      if (v === AUTHOR.penName) return true;
-      if (v.length < 2) { ind('Enter the name readers should see.', 'err'); return false; }
-      ind('Saving…');
-      try { await api('/api/publishing/profile', { method: 'PUT', body: { penName: v } }); AUTHOR.penName = v; b.authorName = v; bust('/api/publishing/overview'); ind('All changes saved', 'ok'); return true; }
-      catch (e) { ind(e.message, 'err'); return false; }
-    }
     async function goStep(n) {
-      if (step === 0 && !(await saveName())) return;
       step = Math.min(Math.max(n, 0), LAST);
       if (editable) queue({ wizardStep: step }, true);
       paint(); window.scrollTo(0, 0);
@@ -998,7 +1001,7 @@ a.browse:hover svg{transform:translateX(2px);}
       main.querySelectorAll('[data-step]').forEach(x => x.addEventListener('click', () => goStep(Number(x.dataset.step))));
       document.getElementById('wzBack').addEventListener('click', () => goStep(step - 1));
       const nx = document.getElementById('wzNext'); if (nx) nx.addEventListener('click', () => goStep(step + 1));
-      document.getElementById('wzExit').addEventListener('click', async (e) => { e.preventDefault(); await saveName(); await flush(); BOOKS = null; go('#books'); });
+      document.getElementById('wzExit').addEventListener('click', async (e) => { e.preventDefault(); await flush(); BOOKS = null; go('#books'); });
       [renderS0, renderS1, renderS2, renderS3, renderS4, renderS5][step]();
       // Enter moves to the next step from any single-line field (the keyword box uses Enter itself).
       document.getElementById('wzBody').addEventListener('keydown', (e) => {
@@ -1015,14 +1018,14 @@ a.browse:hover svg{transform:translateX(2px);}
         <div class="card" style="margin:0 0 12px">
           <div style="display:flex;align-items:center;gap:12px;margin-bottom:14px">${safeUrl(AUTHOR.photo) ? `<img class="wz-av" src="${escapeHtml(AUTHOR.photo)}" alt="" referrerpolicy="no-referrer">` : `<div class="wz-av">${escapeHtml(init)}</div>`}
             <div style="min-width:0"><a href="https://mindshiftbooks.shop/${AUTHOR.username ? 'profile/@' + encodeURIComponent(AUTHOR.username) : 'profile'}" target="_blank" rel="noopener" style="font-weight:800;color:inherit">${escapeHtml(AUTHOR.profileName || AUTHOR.penName || '')}</a><div class="ds-s" style="overflow-wrap:anywhere">${escapeHtml(AUTHOR.email || '')}</div></div></div>
-          <div class="field"><label for="wzName">Name shown on your book</label><input id="wzName" maxlength="60" autocomplete="name" value="${escapeHtml(AUTHOR.penName || '')}"></div>
-          <div class="ds-s">This is the author name readers will see — on the book page, in the store and in their library. It matches your MindShift profile name, and readers can tap it to open your profile. If you use a pen name, your profile stays private.</div>
+          <div class="field"><label for="wzName">Name shown on your book</label><input id="wzName" value="${escapeHtml(AUTHOR.penName || '')}" readonly aria-readonly="true" style="opacity:.7;cursor:default"></div>
+          <div class="ds-s">This is your MindShift profile name. Readers see it on your book and can tap it to open your profile. To change it, edit your profile on MindShift Books.</div>
           <div class="wz-prev" id="wzPrev"></div>
         </div>
         <div class="note" style="margin:0">Your royalties are paid to the bank account you add in <b>Payout Settings</b>. No separate sign-up needed.</div>`;
       const nm = document.getElementById('wzName'), pv = document.getElementById('wzPrev');
       const upd = () => { pv.innerHTML = `<span>Preview</span><b>${escapeHtml(b.title || 'Your book title')}</b> by ${escapeHtml(nm.value.trim() || '…')}`; };
-      nm.addEventListener('input', upd); nm.addEventListener('blur', saveName); upd();
+      upd();
     }
 
     // 2 · Book details (+ language)
@@ -1231,7 +1234,7 @@ a.browse:hover svg{transform:translateX(2px);}
             <div class="ds-s">${escapeHtml(b.categoryLabel || 'No category yet')} · ${escapeHtml(b.language)}${b.priceNGN ? ' · ' + money(b.priceNGN) : ''}</div></div></div>
           ${list.map(x => `<div class="wz-chk ${x[1] ? 'ok' : 'miss'}"><span>${x[1] ? '✓' : '!'}</span><span>${x[0]}</span>${x[1] ? '' : `<button type="button" class="ds-btn" data-fix="${x[2]}">Fix</button>`}</div>`).join('')}
         </div>
-        ${published ? `<div class="note" style="margin:0">This book is published and on sale. Changes you make here go live shortly.</div>`
+        ${published ? `<div class="note" style="margin:0">This book is published and on sale. Changes you make here go live shortly.</div>${copyLinkBtn(b)}`
           : inReview ? `<div class="note" style="margin:0">This book is in review. We’ll publish it once it’s approved.</div>`
           : `${b.reviewNote ? `<div class="note" style="margin:0 0 12px"><b>Note from MindShift:</b> ${escapeHtml(b.reviewNote)}</div>` : ''}
         <label class="wz-copy"><input type="checkbox" id="cpy" ${b.copyrightConfirmed ? 'checked' : ''}><span>I confirm that I am the author or rights holder of this book, or I have permission to publish it, and that it doesn’t copy or infringe anyone else’s copyright.</span></label>
