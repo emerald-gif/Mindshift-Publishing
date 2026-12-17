@@ -456,8 +456,13 @@ a.browse:hover svg{transform:translateX(2px);}
 .bell{position:relative}
 .bell-badge[hidden]{display:none}
 .bell-badge{position:absolute;top:-3px;right:-3px;min-width:18px;height:18px;border-radius:9px;background:#ef4444;color:#fff;font-size:.64rem;font-weight:800;display:grid;place-items:center;padding:0 4px;border:2px solid var(--c-bg,#fff);box-sizing:content-box}
-.ntf-top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 6px}
-.ntf-top h2{margin:0;font-size:1.3rem}
+.ntf-top{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 8px}
+#ntfScreen{position:fixed;inset:0;z-index:1000;display:flex;flex-direction:column;background:var(--c-bg,#fff);color:var(--primary)}
+.ntf-bar{display:flex;align-items:center;gap:10px;padding:calc(env(safe-area-inset-top,0px) + 10px) 14px 10px;border-bottom:1px solid var(--c-line,#e2e8f0)}
+.ntf-bar h2{margin:0;font-size:1.15rem}
+.ntf-bar button{width:42px;height:42px;border:0;border-radius:50%;background:none;color:inherit;font-size:1.5rem;cursor:pointer}
+.ntf-body{flex:1;overflow-y:auto;overscroll-behavior:contain;width:100%;max-width:640px;margin:0 auto;padding:4px 12px calc(env(safe-area-inset-bottom,0px) + 16px);box-sizing:border-box}
+.ntf-body>.ntf-h{padding:0 8px}
 .ntf-top button{border:0;background:none;font:inherit;font-size:.82rem;font-weight:700;color:var(--indigo);cursor:pointer}.ntf-top button:disabled{opacity:.4;cursor:default}
 .ntf-h{font-size:.82rem;font-weight:600;color:var(--c-sub2,#64748b);margin:14px 0 4px}
 .ntf{display:flex;align-items:flex-start;gap:12px;width:100%;text-align:left;padding:12px 8px;border:0;border-radius:10px;background:none;color:var(--primary);font:inherit;cursor:pointer}
@@ -1611,13 +1616,29 @@ a.browse:hover svg{transform:translateX(2px);}
       lastUnread = n;
     } catch (e) { /* the bell just stays as it was */ }
   }
+  // Notifications open as a full screen over the dashboard, with a back button.
+  function ntfScreen() {
+    let el = document.getElementById('ntfScreen');
+    if (el) return el;
+    el = document.createElement('div'); el.id = 'ntfScreen';
+    el.innerHTML = '<header class="ntf-bar"><button type="button" data-ntfback aria-label="Back">←</button><h2>Notifications</h2></header><div class="ntf-body"><p class="ntf-h">Loading…</p></div>';
+    el.addEventListener('click', (e) => { if (e.target.closest('[data-ntfback]')) { if (seenOtherView) history.back(); else go('#overview'); } });
+    document.body.appendChild(el); document.body.style.overflow = 'hidden';
+    return el;
+  }
+  function closeNtfScreen() {
+    const el = document.getElementById('ntfScreen'); if (!el) return;
+    el.remove(); document.body.style.overflow = '';
+  }
+  let seenOtherView = false;
   function renderNotifications() {
-    load(NOTIF_API, () => api(NOTIF_API), (d) => {
+    const box = ntfScreen().querySelector('.ntf-body');
+    load(NOTIF_API, () => api(NOTIF_API).catch((e) => { box.innerHTML = '<p class="ntf-h">Could not load notifications. Go back and try again.</p>'; throw e; }), (d) => {
+      d.items.sort((x, y) => String(y.createdAt || '').localeCompare(String(x.createdAt || '')));   // newest first
       setBell(d.unread || 0); lastUnread = d.unread || 0;
-      main.innerHTML = `
-        <div class="ntf-top"><h2>Notifications</h2><button type="button" id="nAll" ${d.unread ? '' : 'disabled'}>Mark all as read</button></div>
-        <div class="ntf-h">Recent activity</div>
-        <div id="nList" style="margin-bottom:40px">${d.items.length ? d.items.map(n => `
+      box.innerHTML = `
+        <div class="ntf-top"><span class="ntf-h">Recent activity</span><button type="button" id="nAll" ${d.unread ? '' : 'disabled'}>Mark all as read</button></div>
+        <div id="nList">${d.items.length ? d.items.map(n => `
           <button type="button" class="ntf ${n.read ? '' : 'unread'}" data-id="${escapeHtml(n.id)}" data-link="${escapeHtml(n.link || '')}">
             <img class="ntf-ic" src="/MINDSHIFT.jpg" alt="">
             <span class="ntf-tx"><b>${escapeHtml(n.title)}</b>${n.body ? `<span class="ntf-q"><span>${escapeHtml(n.body)}</span></span>` : ''}</span>
@@ -1662,6 +1683,7 @@ a.browse:hover svg{transform:translateX(2px);}
     if (!AUTHOR) return;
     const { view, arg } = parseHash();
     currentView = view;
+    if (view !== 'notifications') { closeNtfScreen(); seenOtherView = true; }
     updateBankNudge();
     document.querySelectorAll('.nav-item[data-view]').forEach(b => b.classList.toggle('active', b.dataset.view === view));
     closeSidebar();
