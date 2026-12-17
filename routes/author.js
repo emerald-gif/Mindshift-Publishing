@@ -115,6 +115,8 @@ const bookDto = (id, b) => ({
   priceNGN: b.priceNGN || null, coverUrl: b.coverUrl || null, status: b.status || 'draft', sales: b.sales || 0,
   shortCode: b.shortCode || '', authorName: b.authorName || '', wizardStep: Number.isInteger(b.wizardStep) ? b.wizardStep : 0,
   copyrightConfirmed: !!(b.copyright && b.copyright.confirmed), reviewNote: b.reviewNote || null,
+  previewAuto: typeof b.previewAuto === 'boolean' ? b.previewAuto : null,
+  previewName: b.preview ? b.preview.name || 'preview.pdf' : null,
   hasManuscript: !!(b.manuscript && b.manuscript.publicId), manuscriptKB: b.manuscript && b.manuscript.bytes ? Math.round(b.manuscript.bytes / 1024) : null, manuscriptName: b.manuscript ? b.manuscript.name || null : null,
   affiliateEnabled: b.affiliateEnabled === true, affiliatePercent: b.affiliateRate ? Math.round(b.affiliateRate * 1000) / 10 : null,
   ...discountDto(b)
@@ -254,6 +256,11 @@ router.post('/api/publishing/books/:id/upload-signature', requireUser, wrap(asyn
     const params = { public_id: publicId, timestamp, type: 'authenticated' };
     return res.json({ cloudName: cloud.CLOUD, apiKey: cloud.API_KEY, resourceType: 'raw', publicId, timestamp, type: 'authenticated', signature: cloud.sign(params), maxMB: MAX_PDF_MB });
   }
+  if (kind === 'preview') {   // optional: the author's own preview, stored privately like the book
+    const publicId = `mindshift-manuscripts/${bk.ref.id}_preview_${rand}.pdf`;
+    const params = { public_id: publicId, timestamp, type: 'authenticated' };
+    return res.json({ cloudName: cloud.CLOUD, apiKey: cloud.API_KEY, resourceType: 'raw', publicId, timestamp, type: 'authenticated', signature: cloud.sign(params), maxMB: MAX_PDF_MB });
+  }
   if (kind === 'cover') {
     const publicId = `mindshift-covers/${bk.ref.id}_${rand}`;
     const params = { public_id: publicId, timestamp };
@@ -271,6 +278,24 @@ router.put('/api/publishing/books/:id/manuscript', requireUser, wrap(async (req,
   await bk.ref.update({ manuscript: { publicId, bytes, name, uploadedAt: TS.now() }, updatedAt: TS.now() });
   res.json({ ok: true });
 }, 'Could not save your PDF.'));
+
+// Save or remove the author's own preview. With none saved, the store makes one from the first pages.
+router.put('/api/publishing/books/:id/preview', requireUser, wrap(async (req, res) => {
+  const bk = await ownBook(req, res); if (!bk) return;
+  if (typeof (req.body || {}).auto === 'boolean') {   // the author's answer to "shall we create one for you?"
+    await bk.ref.update({ previewAuto: req.body.auto, updatedAt: TS.now() });
+    return res.json({ ok: true });
+  }
+  if ((req.body || {}).remove === true) {
+    await bk.ref.update({ preview: null, previewAuto: null, updatedAt: TS.now() });
+    return res.json({ ok: true });
+  }
+  const publicId = String((req.body || {}).publicId || '');
+  if (!new RegExp('^mindshift-manuscripts/' + bk.ref.id + '_preview_[a-f0-9]{8}\\.pdf$').test(publicId)) return res.status(400).json({ error: 'That upload is not valid for this book.' });
+  const name = String((req.body || {}).name || '').slice(0, 120);
+  await bk.ref.update({ preview: { publicId, name, uploadedAt: TS.now() }, updatedAt: TS.now() });
+  res.json({ ok: true });
+}, 'Could not save your preview.'));
 
 router.put('/api/publishing/books/:id/cover', requireUser, wrap(async (req, res) => {
   const bk = await ownBook(req, res); if (!bk) return;
@@ -294,6 +319,7 @@ router.post('/api/publishing/books/:id/submit', requireUser, wrap(async (req, re
   if (!(b.priceNGN >= 500)) missing.push('price');
   if (!b.coverUrl) missing.push('cover');
   if (!(b.manuscript && b.manuscript.publicId)) missing.push('PDF');
+  if (!(b.preview && b.preview.publicId) && typeof b.previewAuto !== 'boolean') missing.push('preview choice');
   if (!(b.copyright && b.copyright.confirmed)) missing.push('copyright confirmation');
   if (missing.length) return res.status(400).json({ error: 'Still needed: ' + missing.join(', ') + '.', missing });
   await bk.ref.update({ status: 'review', submittedAt: TS.now(), updatedAt: TS.now() });
