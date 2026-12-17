@@ -496,6 +496,25 @@ a.browse:hover svg{transform:translateX(2px);}
 .bk-actions{display:flex;gap:8px}.bk-actions .save-btn{flex:1;margin:0}
 .bk-actions [data-copylink]{flex:1;width:auto!important;margin:0!important;justify-content:center;overflow-wrap:anywhere}
 .bk-extra{display:flex;justify-content:center;gap:20px}.bk-extra button{border:0;background:none;font:inherit;font-size:.78rem;font-weight:700;color:var(--c-sub2,#64748b);cursor:pointer;padding:4px}.bk-extra .danger{color:#b91c1c}
+.ov{padding:16px 22px 0;display:flex;flex-direction:column;gap:12px}
+.ov-hi{display:flex;align-items:center;gap:12px}.ov-hi img{width:46px;height:46px;border-radius:50%;object-fit:cover}
+.ov-hi small{color:var(--c-sub2,#64748b);font-size:.78rem}.ov-hi h1{margin:0;font-size:1.3rem;letter-spacing:-.02em}
+.ov-bal{border-radius:20px;padding:20px;color:#fff;background:linear-gradient(135deg,#4f46e5,#0891b2)}
+.ov-bal small{opacity:.85;font-size:.8rem}.ov-bal>b{display:block;font-size:2.1rem;font-weight:900;letter-spacing:-.02em;margin:2px 0 12px}
+.ov-bar{height:6px;border-radius:6px;background:rgba(255,255,255,.28);overflow:hidden}.ov-bar i{display:block;height:100%;background:#fff}
+.ov-bal p{margin:8px 0 14px;font-size:.8rem;opacity:.9}.ov-bal a{display:inline-block;padding:9px 18px;border-radius:99px;background:#fff;color:#312e81;font-weight:800;font-size:.82rem;text-decoration:none}
+.ov-stats{display:grid;grid-template-columns:repeat(3,1fr);border:1px solid var(--c-line,#e2e8f0);border-radius:16px;background:var(--c-bg,#fff);text-align:center}
+.ov-stats div{display:flex;flex-direction:column;padding:12px 4px;min-width:0}.ov-stats div+div{border-left:1px solid var(--c-line,#e2e8f0)}
+.ov-stats b{font-size:.98rem;overflow-wrap:anywhere}.ov-stats small{font-size:.7rem;color:var(--c-sub2,#64748b)}
+.ov-acts{display:flex;flex-wrap:wrap;gap:8px}.ov-acts a{flex:1;text-align:center;padding:12px;border-radius:99px;border:1px solid var(--c-line,#e2e8f0);color:inherit;font-weight:700;font-size:.82rem;text-decoration:none}
+.ov-acts a.main{flex-basis:100%;background:var(--indigo);border-color:transparent;color:#fff;padding:14px;font-size:.9rem}
+.ov-h{margin:8px 0 0;font-size:1rem}
+.ov-row{display:flex;align-items:center;gap:12px;color:inherit;text-decoration:none}
+.ov-row img,.ov-nocover{width:46px;height:64px;border-radius:6px;object-fit:cover;background:var(--c-bg2,#f1f5f9);flex:none}
+.ov-row span:not(.ov-nocover){display:flex;flex-direction:column;gap:2px;min-width:0;flex:1}.ov-row b{font-size:.9rem;overflow-wrap:anywhere}.ov-row small{font-size:.74rem;color:var(--c-sub2,#64748b)}
+.ov-row i{font-style:normal;font-size:1.3rem;color:var(--c-sub2,#64748b)}
+.ov-draft,.ov-book{padding:14px;border:1px solid var(--c-line,#e2e8f0);border-radius:16px;background:var(--c-bg,#fff)}
+.ov-note{font-size:.76rem;line-height:1.6;color:var(--c-sub2,#64748b)}
 .eb-wrap{padding:0 22px 40px}.eb-wrap .wz-top{padding-left:0;padding-right:0;margin-bottom:12px}
 .eb-head{display:flex;gap:14px;align-items:center;margin-bottom:12px}
 .eb-head img,.eb-head .pc-cover{width:64px;height:88px;border-radius:8px;object-fit:cover;flex:none}
@@ -877,22 +896,25 @@ a.browse:hover svg{transform:translateX(2px);}
     }, (o) => {
       AUTHOR = o.author; TERMS = o.terms || TERMS;
       const a = o.author, first = (a.penName || '').trim().split(/\s+/)[0] || 'there';
+      const draft = o.books.find(x => x.status === 'draft');
+      const live = o.books.filter(x => x.status === 'published').sort((x, y) => y.sales - x.sales).slice(0, 3);
+      const min = a.minPayout || 5000, ready = a.availableBalance >= min;
+      const thumb = (x) => safeUrl(x.coverUrl) ? `<img src="${escapeHtml(x.coverUrl)}" alt="" loading="lazy">` : '<span class="ov-nocover"></span>';
       main.innerHTML = `
-        ${hero('Overview', `Welcome back, ${first}`, 'Here’s how your books are doing.')}
-        <div class="qa-row">
-          <a class="qa primary" href="#books/new" data-go="#books/new">Add a Book</a>
-          <a class="qa" href="#affiliate" data-go="#affiliate">Affiliate</a>
-          <a class="qa" href="#wallet" data-go="#wallet">Wallet</a>
+        <div class="ov">
+          <div class="ov-hi">${safeUrl(a.photo) ? `<img src="${escapeHtml(a.photo)}" alt="" referrerpolicy="no-referrer">` : ''}<div><small>Welcome back</small><h1>${escapeHtml(first)}</h1></div></div>
+          <div class="ov-bal">
+            <small>Available balance</small><b>${money(a.availableBalance)}</b>
+            <div class="ov-bar"><i style="width:${Math.min(100, Math.round(a.availableBalance / min * 100))}%"></i></div>
+            <p>${ready ? 'You’ve reached the payout minimum.' : money(min - a.availableBalance) + ' more to reach the ' + money(min) + ' payout minimum.'}</p>
+            <a href="#wallet" data-go="#wallet">Open wallet</a>
+          </div>
+          <div class="ov-stats"><div><b>${nf.format(a.sales)}</b><small>Books sold</small></div><div><b>${money(a.pendingRoyalty)}</b><small>Pending</small></div><div><b>${money(a.totalEarned)}</b><small>Total earned</small></div></div>
+          <div class="ov-acts"><a class="main" href="#books/new" data-go="#books/new">+ Add a book</a><a href="#books" data-go="#books">My books</a><a href="#affiliate" data-go="#affiliate">Affiliate</a></div>
+          ${draft ? `<a class="ov-row ov-draft" href="#books/${encodeURIComponent(draft.id)}" data-go="#books/${encodeURIComponent(draft.id)}">${thumb(draft)}<span><small>Finish your draft</small><b>${escapeHtml(draft.title || 'Untitled book')}</b><small>Step ${draft.wizardStep + 1} of ${STEP_NAMES.length}</small></span><i>›</i></a>` : ''}
+          ${live.length ? `<h2 class="ov-h">On sale</h2>${live.map(x => `<div class="ov-book"><a class="ov-row" href="#books/${encodeURIComponent(x.id)}" data-go="#books/${encodeURIComponent(x.id)}">${thumb(x)}<span><b>${escapeHtml(x.title)}</b><small>${nf.format(x.sales)} sold · ${money(x.priceNGN)}</small></span><i>›</i></a>${copyLinkBtn(x)}</div>`).join('')}` : ''}
+          <div class="ov-note">${escapeHtml(balanceNote(a))}<br>Total paid out: ${money(a.totalPaidOut)}</div>
         </div>
-        <div class="metric-grid">
-          <div class="metric"><div class="v">${money(a.availableBalance)}</div><div class="l">Available Balance</div></div>
-          <div class="metric"><div class="v">${money(a.pendingRoyalty)}</div><div class="l">Pending Royalties</div></div>
-          <div class="metric"><div class="v">${money(a.totalEarned)}</div><div class="l">Total Earnings</div></div>
-          <div class="metric"><div class="v">${money(a.totalPaidOut)}</div><div class="l">Total Paid Out</div></div>
-          <div class="metric"><div class="v">${nf.format(a.sales)}</div><div class="l">Books Sold</div></div>
-          <div class="metric"><div class="v">${nf.format(o.books.length)}</div><div class="l">Your Books</div></div>
-        </div>
-        <div class="note" style="margin-top:10px">${escapeHtml(balanceNote(a))}</div>
         ${section('Recent royalties', o.e.royalties.slice().sort((x, y) => dsDate(y.date) - dsDate(x.date)).slice(0, 5).map(r => dsRow(escapeHtml(r.book), fmtDate(r.date), money(r.royalty), pill(r.status))), 'No sales yet.', '#sales')}
         ${section('Recent payouts', o.e.payouts.slice(0, 5).map(r => dsRow(money(r.amount), `${fmtDate(r.createdAt)} · ${escapeHtml(r.reference)}`, '', pill(r.status))), 'No payouts yet.', '#payouts')}
         <div style="height:40px"></div>`;
