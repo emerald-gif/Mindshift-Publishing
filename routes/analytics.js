@@ -1,6 +1,7 @@
 // routes/analytics.js — author analytics + abandoned checkouts.
 // Numbers come from per-day counters the main store keeps (authorDaily), the author's affiliate links/commissions,
-// and checkouts that started for the author's books (authorCheckouts). No buyer details are ever exposed.
+// and checkouts that started for the author's books (authorCheckouts). Buyers' emails are shown to the author who
+// sold them the book (Customers + Abandoned Checkout); affiliates stay masked.
 const express = require('express');
 const { admin, db, requireUser } = require('../lib/shared');
 
@@ -105,12 +106,40 @@ router.get('/api/publishing/abandoned', requireUser, wrap(async (req, res) => {
     if (x.status === 'paid') { paid += 1; return; }
     const started = x.startedAt && x.startedAt.toMillis ? x.startedAt.toMillis() : 0;
     rows.push({
-      id: d.id, productId: x.bookId, title: (books[x.bookId] || {}).title || 'Removed book', amount: x.amount || 0, startedAt: tsIso(x.startedAt),
+      id: d.id, productId: x.bookId, email: x.email || null, name: x.buyerName || null, title: (books[x.bookId] || {}).title || 'Removed book', amount: x.amount || 0, startedAt: tsIso(x.startedAt),
       status: now - started > ABANDONED_AFTER_MS ? 'Abandoned' : 'In progress'
     });
   });
   rows.sort((a, b) => (b.startedAt || '').localeCompare(a.startedAt || ''));
   res.json({ rows, recovered, completed: paid });
 }, 'Could not load abandoned checkouts.'));
+
+// Customers = people who bought one of this author's books. Built from the author's royalty ledger (one row per
+// book sold; the main store saves the buyer's email/name on each). Sales from before that was added have no email.
+router.get('/api/publishing/customers', requireUser, wrap(async (req, res) => {
+  if (!(await requireAuthor(req, res))) return;
+  const FP = admin.firestore.FieldPath;
+  const snap = await db.collection('authorRoyalties').where(FP.documentId(), '>=', req.uid + '_').where(FP.documentId(), '<', req.uid + '_\uf8ff').limit(2000).get();
+  const by = {}; let noEmail = 0;
+  snap.forEach(d => {
+    const r = d.data();
+    if (['refunded', 'cancelled'].includes(r.status)) return;
+    const email = String(r.customerEmail || '').trim().toLowerCase();
+    if (!email) { noEmail += 1; return; }
+    const c = by[email] || (by[email] = { email, name: null, orders: new Set(), spent: 0, firstAt: null, lastAt: null, purchases: [] });
+    if (r.customerName && !c.name) c.name = r.customerName;
+    const at = tsIso(r.createdAt);
+    if (r.orderReference) c.orders.add(r.orderReference);
+    c.spent += Number(r.saleAmount) || 0;
+    if (at && (!c.firstAt || at < c.firstAt)) c.firstAt = at;
+    if (at && (!c.lastAt || at > c.lastAt)) c.lastAt = at;
+    c.purchases.push({ book: r.bookTitle || 'Book', amount: Number(r.saleAmount) || 0, date: at, reference: r.orderReference || null });
+  });
+  const customers = Object.values(by).map(c => ({
+    email: c.email, name: c.name, orders: c.orders.size || c.purchases.length, books: c.purchases.length, spent: c.spent, firstAt: c.firstAt, lastAt: c.lastAt,
+    purchases: c.purchases.sort((a, b) => (b.date || '').localeCompare(a.date || ''))
+  })).sort((a, b) => (b.lastAt || '').localeCompare(a.lastAt || ''));
+  res.json({ customers, withoutEmail: noEmail });
+}, 'Could not load your customers.'));
 
 module.exports = router;
