@@ -36,6 +36,22 @@ router.get('/api/publishing/categories', (req, res) => {
   res.json({ categories: CATEGORIES, languages: LANGUAGES });
 });
 
+// The person's MindShift profile (name, picture, username) as it is on the main app right now.
+async function platformProfile(uid) {
+  let u = {};
+  try { const d = await db.collection('users').doc(uid).get(); if (d.exists) u = d.data() || {}; } catch (e) {}
+  let name = String(u.name || u.displayName || '').trim(), photo = u.photo || '';
+  if (!name || !photo) {
+    try { const r = await admin.auth().getUser(uid); name = name || r.displayName || ''; photo = photo || r.photoURL || ''; } catch (e) {}
+  }
+  return { name: name.slice(0, 60), photo, username: u.username || '' };
+}
+const isPenName = a => typeof a.penNameCustom === 'boolean' ? a.penNameCustom : !!a.name && a.penName !== a.name;
+async function renameBooks(uid, authorName) {
+  const books = await db.collection('authorBooks').where('authorUid', '==', uid).limit(400).get();
+  if (!books.empty) { const batch = db.batch(); books.forEach(d => batch.update(d.ref, { authorName })); await batch.commit(); }
+}
+
 // ── Author profile ────────────────────────────────────────────────────────
 async function loadAuthor(req, res) {
   const snap = await db.collection('authors').doc(req.uid).get();
@@ -49,11 +65,18 @@ router.get('/api/publishing/me', requireUser, wrap(async (req, res) => {
   const [snap, terms] = await Promise.all([db.collection('authors').doc(req.uid).get(), getTerms()]);
   if (!snap.exists) return res.json({ author: null, terms: { royaltyPercent: Math.round(terms.royaltyRate * 100) } });
   const a = snap.data();
+  const p = await platformProfile(req.uid);
+  // No pen name chosen: the name on their books follows their profile name.
+  if (p.name.length >= 2 && !isPenName(a) && a.penName !== p.name) {
+    await renameBooks(req.uid, p.name);
+    await snap.ref.update({ penName: p.name, name: p.name, penNameCustom: false });
+    a.penName = a.name = p.name;
+  }
   const earned = a.earned || 0, paidOut = a.paidOut || 0, queued = Math.max(0, a.pendingPayout || 0);
   const available = Math.max(0, earned - paidOut - queued);
   res.json({
     author: {
-      penName: a.penName, name: a.name, email: a.email, phone: a.phone || null, status: a.status || 'active', bank: a.bank || null,
+      penName: a.penName, name: a.name, profileName: p.name || a.name, photo: p.photo, username: p.username, email: a.email, phone: a.phone || null, status: a.status || 'active', bank: a.bank || null,
       sales: a.sales || 0, pendingPayout: queued, totalEarned: earned, totalPaidOut: paidOut, queuedPayout: queued,
       pendingRoyalty: Math.max(0, a.pendingRoyalty || 0), availableBalance: available,
       minPayout: MIN_PAYOUT, remainingToMinimum: Math.max(0, MIN_PAYOUT - available), nextPayoutDate: nextMondayISO()
@@ -84,9 +107,9 @@ router.put('/api/publishing/profile', requireUser, wrap(async (req, res) => {
   const me = await loadAuthor(req, res); if (!me) return;
   const penName = String((req.body || {}).penName || '').trim().slice(0, 60);
   if (penName.length < 2) return res.status(400).json({ error: 'Enter the name readers should see (at least 2 letters).' });
-  await me.ref.update({ penName });
-  const books = await db.collection('authorBooks').where('authorUid', '==', req.uid).limit(400).get();
-  if (!books.empty) { const batch = db.batch(); books.forEach(d => batch.update(d.ref, { authorName: penName })); await batch.commit(); }
+  const p = await platformProfile(req.uid);
+  await me.ref.update({ penName, penNameCustom: penName !== p.name });
+  await renameBooks(req.uid, penName);
   res.json({ ok: true, penName });
 }, 'Could not update your name.'));
 
