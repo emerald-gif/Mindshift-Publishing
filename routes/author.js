@@ -14,7 +14,7 @@ const MAX_PDF_MB = Number(process.env.MAX_PDF_MB || 10);   // Cloudinary's raw-f
 const router = express.Router();
 const TS = admin.firestore.Timestamp;
 const FV = admin.firestore.FieldValue;
-const BREVO_BANK_OTP_TEMPLATE_ID = Number(process.env.BREVO_BANK_OTP_TEMPLATE_ID || 3);   // same code-email template as affiliates
+const BREVO_BANK_OTP_TEMPLATE_ID = 13;   // same code-email template as affiliates
 const tsIso = t => (t && t.toDate ? t.toDate().toISOString() : null);
 const tsMs = t => (t && t.toMillis ? t.toMillis() : 0);
 const normEmail = e => String(e || '').trim().toLowerCase();
@@ -443,15 +443,17 @@ router.get('/api/publishing/earnings', requireUser, wrap(async (req, res) => {
 // ── Bank details (email-code protected, locked while a payout is queued) — same flow as affiliates ─
 const OTP_TTL = 10 * 60 * 1000, OTP_COOLDOWN = 60 * 1000, VERIFIED_TTL = 5 * 60 * 1000;
 const maskEmail = e => { const [u, d] = String(e || '').split('@'); return u && d ? u.slice(0, 2) + '*'.repeat(Math.max(1, u.length - 2)) + '@' + d : e; };
-async function sendOtp(email, name, code) {
+async function sendOtp(email, name, code, firstTime) {
   if (!BREVO_API_KEY || !email) return { ok: false, error: 'Email delivery is not configured.' };
   try {
     const r = await fetch('https://api.brevo.com/v3/smtp/email', {
       method: 'POST', headers: { accept: 'application/json', 'api-key': BREVO_API_KEY, 'content-type': 'application/json' },
-      body: JSON.stringify({ sender: { name: BREVO_SENDER_NAME, email: BREVO_SENDER_EMAIL }, to: [{ email, name: name || undefined }], templateId: BREVO_BANK_OTP_TEMPLATE_ID, params: { name: name || 'there', code } })
+      body: JSON.stringify({ sender: { name: BREVO_SENDER_NAME, email: BREVO_SENDER_EMAIL }, to: [{ email, name: name || undefined }], templateId: BREVO_BANK_OTP_TEMPLATE_ID, params: { name: name || 'there', code, firstTime } })
     });
-    return r.ok ? { ok: true } : { ok: false, error: 'Could not send the verification code. Please try again.' };
-  } catch (e) { return { ok: false, error: 'Could not send the verification code. Please try again.' }; }
+    if (r.ok) return { ok: true };
+    console.error('Brevo bank-otp email error', r.status, await r.text().catch(() => ''));
+    return { ok: false, error: `Could not send the verification code (email error ${r.status}). Please try again.` };
+  } catch (e) { console.error('Brevo bank-otp send failed', e.message || e); return { ok: false, error: 'Could not send the verification code. Please try again.' }; }
 }
 const LOCKED = 'You have a payout queued for this Monday, so your bank details are locked until it\u2019s paid out. You can update them right after.';
 
@@ -463,7 +465,7 @@ router.post('/api/publishing/bank/otp', requireUser, wrap(async (req, res) => {
   const wait = OTP_COOLDOWN - (Date.now() - last);
   if (wait > 0) return res.status(429).json({ error: `Please wait ${Math.ceil(wait / 1000)}s before requesting another code.` });
   const code = String(crypto.randomInt(100000, 999999));
-  const sent = await sendOtp(a.email || req.userEmail, a.penName, code);
+  const sent = await sendOtp(a.email || req.userEmail, a.penName, code, !a.bank);
   if (!sent.ok) return res.status(502).json({ error: sent.error });
   await me.ref.update({
     bankOtp: { hash: crypto.createHash('sha256').update(code).digest('hex'), expiresAt: TS.fromMillis(Date.now() + OTP_TTL), requestedAt: TS.now(), attempts: 0 },
