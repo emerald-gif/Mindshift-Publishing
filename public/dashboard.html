@@ -2390,7 +2390,7 @@ html .menu{background:var(--c-bg,#fff) !important;-webkit-backdrop-filter:none !
     try {
       const d = await api('/api/publishing/me');
       TERMS = d.terms || TERMS;
-      if (!d.author) { location.replace('/welcome'); return; }   // new here: show the welcome screen first; the profile is created when they enter
+      if (!d.author || !d.author.welcomed) { location.replace('/welcome'); return; }   // new here: show the welcome screen first; the profile is created when they enter
       AUTHOR = d.author;
       route();
       // Warm the other tabs while the first one is on screen; the heavier ones once the menu is touched.

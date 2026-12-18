@@ -79,7 +79,7 @@ h1{font-size:clamp(1.4rem,6vw,1.75rem);line-height:1.2;letter-spacing:-.02em;fon
     // Signed out: show the sign-up / log-in screen. After signing in they come back here, not to the dashboard.
     if (!user) { $('load').hidden = true; $('gate').hidden = false; return; }
     api('/api/publishing/me').then(function (r) { return r.json(); }).then(function (d) {
-      if (d.author) { location.replace('/dashboard'); return; }   // already a publisher: no welcome needed
+      if (d.author && d.author.welcomed) { location.replace('/dashboard'); return; }   // has tapped Enter before
       $('load').hidden = true; $('welcome').hidden = false;   // they become a publisher, and get the welcome email, when they tap Enter
     }).catch(function () { $('load').textContent = 'Could not load. Please refresh the page.'; });
   });
