@@ -53,6 +53,7 @@ app.get('/api/me', requireUser, (req, res) => res.json({ uid: req.uid, email: re
 const page = file => (req, res) => { res.set('Cache-Control', 'no-cache'); res.sendFile(path.join(PUB, file)); };
 app.get('/', page('index.html'));
 // /apply and /dashboard are the author dashboard (first visit = the short "become an author" form).
+app.get('/welcome', page('welcome.html'));
 app.get('/apply', page('dashboard.html'));
 app.get('/dashboard', page('dashboard.html'));
 
