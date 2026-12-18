@@ -371,10 +371,31 @@ router.post('/api/publishing/books/:id/submit', requireUser, wrap(async (req, re
   if (!(b.preview && b.preview.publicId) && typeof b.previewAuto !== 'boolean') missing.push('preview choice');
   if (!(b.copyright && b.copyright.confirmed)) missing.push('copyright confirmation');
   if (missing.length) return res.status(400).json({ error: 'Still needed: ' + missing.join(', ') + '.', missing });
-  await bk.ref.update({ status: 'review', submittedAt: TS.now(), updatedAt: TS.now() });
+  await bk.ref.update({ status: 'review', authorHold: false, submittedAt: TS.now(), updatedAt: TS.now() });
   notify({ uid: req.uid, app: 'author', kind: 'book', title: `Sent for review: ${b.title}`, body: 'MindShift will check your book and publish it once it’s approved.', link: '#books' });
   res.json({ ok: true });
 }, 'Could not submit your book.'));
+
+// Author takes their own published book off sale. It stays theirs: they can edit it and send it for review again
+// (the submit route already accepts 'unpublished'). The store's catalog drops it on its next sync (within a minute).
+router.post('/api/publishing/books/:id/unpublish', requireUser, wrap(async (req, res) => {
+  const bk = await ownBook(req, res); if (!bk) return;
+  const b = bk.data;
+  if ((b.status || 'draft') !== 'published') return res.status(400).json({ error: b.status === 'review' ? 'This book is in review, not on sale yet.' : 'This book isn’t published.' });
+  await bk.ref.update({ status: 'unpublished', authorHold: true, unpublishedAt: TS.now(), updatedAt: TS.now() });   // authorHold: admin can't re-publish it until the author sends it for review again
+  notify({ uid: req.uid, app: 'author', kind: 'book', title: `Taken off sale: ${b.title || 'your book'}`, body: 'Readers can’t buy it now. Edit it and send it for review whenever you want it back on sale.', link: '#books/' + bk.ref.id });
+  res.json({ ok: true });
+}, 'Could not unpublish your book.'));
+
+// Author pulls a book back out of review to keep working on it. A book that was on sale before goes back to
+// 'unpublished'; a first-time book goes back to 'draft'. Either way they can send it for review again.
+router.post('/api/publishing/books/:id/cancel-review', requireUser, wrap(async (req, res) => {
+  const bk = await ownBook(req, res); if (!bk) return;
+  const b = bk.data;
+  if ((b.status || 'draft') !== 'review') return res.status(400).json({ error: 'This book isn’t in review.' });
+  await bk.ref.update({ status: b.publishedAt ? 'unpublished' : 'draft', authorHold: true, updatedAt: TS.now() });
+  res.json({ ok: true });
+}, 'Could not cancel the review.'));
 
 // ── Affiliate, way 1: open a book to every affiliate and set the commission YOU give ──────────
 // There is no default percentage. The commission is paid out of your royalty, so it can't exceed it.
