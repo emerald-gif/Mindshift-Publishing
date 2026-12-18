@@ -14,6 +14,7 @@ const MAX_PDF_MB = Number(process.env.MAX_PDF_MB || 10);   // Cloudinary's raw-f
 const router = express.Router();
 const TS = admin.firestore.Timestamp;
 const FV = admin.firestore.FieldValue;
+const BREVO_WELCOME_TEMPLATE_ID = 14;      // "Congratulations, you're now a MindShift Publisher"
 const BREVO_BANK_OTP_TEMPLATE_ID = 13;   // same code-email template as affiliates
 const tsIso = t => (t && t.toDate ? t.toDate().toISOString() : null);
 const tsMs = t => (t && t.toMillis ? t.toMillis() : 0);
@@ -101,7 +102,19 @@ router.post('/api/publishing/join', requireUser, wrap(async (req, res) => {
     bank: null, status: 'active', sales: 0, earned: 0, paidOut: 0, pendingPayout: 0, pendingRoyalty: 0, createdAt: TS.now()
   });
   res.json({ ok: true });
+  sendWelcomeEmail(req.userEmail, name);   // first time only (an existing profile returned above); never blocks sign-up
 }, 'Could not set up your author profile.'));
+
+async function sendWelcomeEmail(email, name) {
+  if (!BREVO_API_KEY || !email) return;
+  try {
+    const r = await fetch('https://api.brevo.com/v3/smtp/email', {
+      method: 'POST', headers: { accept: 'application/json', 'api-key': BREVO_API_KEY, 'content-type': 'application/json' },
+      body: JSON.stringify({ sender: { name: BREVO_SENDER_NAME, email: BREVO_SENDER_EMAIL }, to: [{ email, name: name || undefined }], templateId: BREVO_WELCOME_TEMPLATE_ID, params: { name: name || 'there' } })
+    });
+    if (!r.ok) console.error('Brevo publisher-welcome email error', r.status, await r.text().catch(() => ''));
+  } catch (e) { console.error('Brevo publisher-welcome email failed', e.message || e); }
+}
 
 
 // ── Books ─────────────────────────────────────────────────────────────────
