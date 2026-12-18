@@ -1,5 +1,6 @@
 // routes/notifications.js — the bell on the MindShift Publishing dashboard.
 //   GET  /api/publishing/notifications        -> { items, unread }   (newest first, last 60)
+//   GET  /api/publishing/notifications/count  -> { unread }  (what the bell polls)
 //   POST /api/publishing/notifications/read   { ids: [...] } or { all: true }
 // Reads the shared workNotifications collection (app === 'author').
 const express = require('express');
@@ -21,6 +22,12 @@ router.get('/api/publishing/notifications', requireUser, wrap(async (req, res) =
     items: rows.map(d => { const x = d.data(); return { id: d.id, kind: x.kind, title: x.title, body: x.body, link: x.link, read: !!x.read, createdAt: iso(x.createdAt) }; }),
     unread: rows.filter(d => !d.data().read).length
   });
+}, 'Could not load notifications.'));
+
+// The bell polls this every few seconds: only the unread number, no item payload.
+router.get('/api/publishing/notifications/count', requireUser, wrap(async (req, res) => {
+  const snap = await mine(req.uid);
+  res.json({ unread: snap.docs.filter(d => { const x = d.data(); return x.app === APP && !x.read; }).length });
 }, 'Could not load notifications.'));
 
 router.post('/api/publishing/notifications/read', requireUser, wrap(async (req, res) => {
