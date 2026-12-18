@@ -17,20 +17,20 @@ header img{width:36px;height:36px;border-radius:9px}
 header b{font-size:1.2rem;font-weight:800;letter-spacing:-.02em}
 header a{margin-left:auto;display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 20px;border-radius:99px;background:var(--surface);border:1px solid var(--line);box-shadow:0 2px 8px rgba(15,23,42,.08);font-weight:700;font-size:.95rem;color:inherit;text-decoration:none}
 header a svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
-main{max-width:520px;margin:0 auto;padding:44px 24px 40px;text-align:center}
-.tile{width:78px;height:78px;border-radius:22px;background:#fff;margin:0 auto 26px;display:grid;place-items:center;box-shadow:0 10px 28px rgba(15,23,42,.12)}
-.tile img{width:54px;height:54px;border-radius:12px}
-h1{font-size:clamp(2rem,9vw,2.6rem);line-height:1.1;letter-spacing:-.03em;font-weight:800}
-.sub{color:var(--mut);font-size:1.12rem;line-height:1.6;margin-top:18px}
-.cta{margin-top:34px;display:flex;align-items:center;justify-content:center;gap:14px;width:100%;min-height:74px;border:0;border-radius:99px;background:var(--blue);color:#fff;font:inherit;font-size:1.2rem;font-weight:800;cursor:pointer;text-decoration:none;box-shadow:0 14px 30px rgba(47,91,247,.35);transition:background .15s,transform .1s}
+main{max-width:420px;margin:0 auto;padding:28px 24px 32px;text-align:center}
+.tile{width:56px;height:56px;border-radius:16px;background:#fff;margin:0 auto 16px;display:grid;place-items:center;box-shadow:0 6px 18px rgba(15,23,42,.12)}
+.tile img{width:38px;height:38px;border-radius:9px}
+h1{font-size:clamp(1.4rem,6vw,1.75rem);line-height:1.2;letter-spacing:-.02em;font-weight:800}
+.sub{color:var(--mut);font-size:.98rem;line-height:1.55;margin-top:10px}
+.cta{margin-top:22px;display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:52px;border:0;border-radius:99px;background:var(--blue);color:#fff;font:inherit;font-size:1rem;font-weight:800;cursor:pointer;text-decoration:none;box-shadow:0 8px 18px rgba(47,91,247,.3);transition:background .15s,transform .1s}
 .cta:hover{background:var(--bd)}.cta:active{transform:scale(.985)}.cta:disabled{opacity:.7;cursor:default}
-.cta i{width:42px;height:42px;border-radius:50%;background:rgba(255,255,255,.22);display:grid;place-items:center}
-.cta i svg{width:20px;height:20px;fill:none;stroke:#fff;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
-.have{margin-top:22px;color:var(--mut);font-size:1.05rem}.have a{color:var(--blue);font-weight:800;text-decoration:none}
-.fine{margin-top:26px;color:var(--mut);font-weight:600;font-size:.98rem}.fine span{color:var(--blue);margin-right:10px}
-.ok{color:var(--mut);font-size:1.12rem;margin-top:16px}
+.cta i{width:28px;height:28px;border-radius:50%;background:rgba(255,255,255,.22);display:grid;place-items:center}
+.cta i svg{width:15px;height:15px;fill:none;stroke:#fff;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.have{margin-top:16px;color:var(--mut);font-size:.95rem}.have a{color:var(--blue);font-weight:800;text-decoration:none}
+.fine{margin-top:16px;color:var(--mut);font-weight:600;font-size:.88rem}.fine span{color:var(--blue);margin-right:10px}
+.ok{color:var(--mut);font-size:.98rem;margin-top:10px}
 .err{color:#dc2626;font-size:.92rem;margin-top:14px;min-height:1.2em}
-.load{color:var(--mut);margin-top:60px}
+.load{color:var(--mut);margin-top:40px}
 .pane{animation:in .4s ease both}@keyframes in{from{opacity:0;transform:translateY(12px)}}
 @media (prefers-reduced-motion:reduce){.pane{animation:none}}
 </style>
@@ -59,7 +59,7 @@ h1{font-size:clamp(2rem,9vw,2.6rem);line-height:1.1;letter-spacing:-.03em;font-w
     <div class="tile"><img src="https://mindshiftbooks.shop/MINDSHIFT.jpg" alt="MindShift"></div>
     <h1>Welcome to MindShift Publishing 👋</h1>
     <p class="ok">Your MindShift account is already connected.</p>
-    <p class="sub" style="margin-top:12px">Publish your books, build your audience, and earn from your work, all from one account.</p>
+    <p class="sub">Publish your books, build your audience, and earn from your work, all from one account.</p>
     <button type="button" class="cta" id="enter">Enter Publishing Dashboard <i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></i></button>
     <div class="err" id="err" role="alert"></div>
   </section>
@@ -80,7 +80,7 @@ h1{font-size:clamp(2rem,9vw,2.6rem);line-height:1.1;letter-spacing:-.03em;font-w
     if (!user) { $('load').hidden = true; $('gate').hidden = false; return; }
     api('/api/publishing/me').then(function (r) { return r.json(); }).then(function (d) {
       if (d.author) { location.replace('/dashboard'); return; }   // already a publisher: no welcome needed
-      $('load').hidden = true; $('welcome').hidden = false;
+      $('load').hidden = true; $('welcome').hidden = false;   // they become a publisher, and get the welcome email, when they tap Enter
     }).catch(function () { $('load').textContent = 'Could not load. Please refresh the page.'; });
   });
   $('enter').addEventListener('click', function () {
