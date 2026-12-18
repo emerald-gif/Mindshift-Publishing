@@ -20,7 +20,7 @@
   }
   function set(c) {
     if (!valid(c)) return;
-    var changed = c !== cur; cur = c; ls(KEY, c);
+    var changed = c !== cur; cur = c; ls(KEY, c); lastSet = Date.now();
     token().then(function (t) { if (t) fetch('/api/currency', { method: 'PUT', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + t }, body: JSON.stringify({ currency: c }) }).catch(function () {}); });
     if (changed) announce();
   }
@@ -37,16 +37,24 @@
     if (d.rate > 0) { var was = rate; rate = d.rate; ls(RK, JSON.stringify({ r: rate, t: Date.now() })); if (cur === 'USD' && was !== rate) announce(); }
   }).catch(function () {});
 
-  // Follow the account: an override made on any MindShift site applies here too.
-  (function sync(tries) {
+  // Follow the account: an override made on any MindShift site applies here too (checked on load, on return to the tab, and every 20s).
+  var lastSet = 0;
+  function doSync(tries) {
+    if (Date.now() - lastSet < 10000) return;   // don't undo a change that is still being saved
     token().then(function (t) {
-      if (!t) { if (tries < 40) setTimeout(function () { sync(tries + 1); }, 500); return; }
+      if (!t) { if (tries < 40) setTimeout(function () { doSync(tries + 1); }, 500); return; }
       fetch('/api/currency', { headers: { Authorization: 'Bearer ' + t } }).then(function (r) { return r.json(); }).then(function (d) {
+        if (Date.now() - lastSet < 10000) return;
         if (valid(d.currency)) { ls(KEY, d.currency); if (d.currency !== cur) { cur = d.currency; announce(); } }
         else if (valid(ls(KEY))) set(ls(KEY));
       }).catch(function () {});
     });
-  })(0);
+  }
+  doSync(0);
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) doSync(40); });
+  window.addEventListener('focus', function () { doSync(40); });
+  window.addEventListener('pageshow', function () { doSync(40); });
+  setInterval(function () { if (!document.hidden) doSync(40); }, 20000);
 
   window.MSBCur = { get: function () { return cur; }, set: set, fmt: fmt, symbol: function () { return cur === 'USD' ? '$' : '\u20A6'; } };
 })();
