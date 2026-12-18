@@ -1876,6 +1876,12 @@ html .menu{background:var(--c-bg,#fff) !important;-webkit-backdrop-filter:none !
             <span class="ntf-tx"><b>${escapeHtml(n.title)}</b>${n.body ? `<span class="ntf-q"><span>${escapeHtml(n.body)}</span></span>` : ''}</span>
             <span class="ntf-time">${ago(n.createdAt)}</span>
           </button>`).join('') : `<div class="ds-empty">Nothing yet. New sales, payouts and updates will appear here.</div>`}</div>`;
+      // Opening the list counts as reading it: clear the badge now. The rows stay highlighted for this visit so you can still see what was new.
+      if (d.unread) {
+        api(NOTIF_API + '/read', { method: 'POST', body: { all: true } })
+          .then(() => { setBell(0); lastUnread = 0; const a = document.getElementById('nAll'); if (a) a.disabled = true; })
+          .catch(() => {});
+      }
       document.getElementById('nAll').addEventListener('click', async (e) => {
         e.currentTarget.disabled = true;
         try { await api(NOTIF_API + '/read', { method: 'POST', body: { all: true } }); delete API_CACHE[NOTIF_API]; renderNotifications(); } catch (err) { e.currentTarget.disabled = false; }
