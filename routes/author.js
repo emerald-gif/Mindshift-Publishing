@@ -78,7 +78,7 @@ router.get('/api/publishing/me', requireUser, wrap(async (req, res) => {
   const available = Math.max(0, earned - paidOut - queued);
   res.json({
     author: {
-      penName: a.penName, name: a.name, profileName: p.name || a.name, photo: p.photo, username: p.username, email: a.email, phone: a.phone || null, status: a.status || 'active', bank: a.bank || null,
+      welcomed: !!a.welcomeSeen, penName: a.penName, name: a.name, profileName: p.name || a.name, photo: p.photo, username: p.username, email: a.email, phone: a.phone || null, status: a.status || 'active', bank: a.bank || null,
       sales: a.sales || 0, pendingPayout: queued, totalEarned: earned, totalPaidOut: paidOut, queuedPayout: queued,
       pendingRoyalty: Math.max(0, a.pendingRoyalty || 0), availableBalance: available,
       minPayout: MIN_PAYOUT, remainingToMinimum: Math.max(0, MIN_PAYOUT - available), nextPayoutDate: nextMondayISO()
@@ -91,7 +91,15 @@ router.get('/api/publishing/me', requireUser, wrap(async (req, res) => {
 // The display name defaults to the account name and can be changed while preparing a book (or below).
 router.post('/api/publishing/join', requireUser, wrap(async (req, res) => {
   const ref = db.collection('authors').doc(req.uid);
-  if ((await ref.get()).exists) return res.json({ ok: true, existing: true });
+  const cur = await ref.get();
+  if (cur.exists) {
+    // Publishers from before the welcome screen: tapping Enter for the first time completes it and sends the email.
+    if (!cur.data().welcomeSeen) {
+      await ref.update({ welcomeSeen: true });
+      welcomeOnce(ref, cur.data().email || req.userEmail, cur.data().penName || cur.data().name);
+    }
+    return res.json({ ok: true, existing: true });
+  }
   const user = await db.collection('users').doc(req.uid).get();
   const u = user.exists ? user.data() : {};
   let name = String(u.name || u.displayName || req.userName || '').trim();
@@ -99,21 +107,37 @@ router.post('/api/publishing/join', requireUser, wrap(async (req, res) => {
   name = name.slice(0, 60);
   await ref.set({
     uid: req.uid, penName: name, name: name, email: req.userEmail, phone: null,
-    bank: null, status: 'active', sales: 0, earned: 0, paidOut: 0, pendingPayout: 0, pendingRoyalty: 0, createdAt: TS.now()
+    bank: null, status: 'active', sales: 0, earned: 0, paidOut: 0, pendingPayout: 0, pendingRoyalty: 0, welcomeSeen: true, createdAt: TS.now()
   });
   res.json({ ok: true });
-  sendWelcomeEmail(req.userEmail, name);   // first time only (an existing profile returned above); never blocks sign-up
+  welcomeOnce(ref, req.userEmail, name);   // first time only (an existing profile returned above); never blocks sign-up
 }, 'Could not set up your author profile.'));
 
+// Claim the right to send first, so two requests at once can't send it twice; give the claim back if sending fails.
+async function welcomeOnce(ref, email, name) {
+  try {
+    if (!BREVO_API_KEY || !email) return;
+    const won = await db.runTransaction(async (t) => {
+      const cur = await t.get(ref);
+      if (!cur.exists || cur.data().welcomeSentAt) return false;
+      t.update(ref, { welcomeSentAt: TS.now() });
+      return true;
+    });
+    if (!won) return;
+    if (!(await sendWelcomeEmail(email, name))) await ref.update({ welcomeSentAt: null });
+  } catch (e) { console.error('publisher welcome email claim failed', e.message || e); }
+}
+
 async function sendWelcomeEmail(email, name) {
-  if (!BREVO_API_KEY || !email) return;
+  if (!BREVO_API_KEY || !email) return false;
   try {
     const r = await fetch('https://api.brevo.com/v3/smtp/email', {
       method: 'POST', headers: { accept: 'application/json', 'api-key': BREVO_API_KEY, 'content-type': 'application/json' },
       body: JSON.stringify({ sender: { name: BREVO_SENDER_NAME, email: BREVO_SENDER_EMAIL }, to: [{ email, name: name || undefined }], templateId: BREVO_WELCOME_TEMPLATE_ID, params: { name: name || 'there' } })
     });
-    if (!r.ok) console.error('Brevo publisher-welcome email error', r.status, await r.text().catch(() => ''));
-  } catch (e) { console.error('Brevo publisher-welcome email failed', e.message || e); }
+    if (!r.ok) { console.error('Brevo publisher-welcome email error', r.status, await r.text().catch(() => '')); return false; }
+    return true;
+  } catch (e) { console.error('Brevo publisher-welcome email failed', e.message || e); return false; }
 }
 
 
