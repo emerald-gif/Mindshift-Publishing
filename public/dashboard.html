@@ -1191,8 +1191,29 @@ html .menu{background:var(--c-bg,#fff) !important;-webkit-backdrop-filter:none !
         <div class="eb-head">${safeUrl(b.coverUrl) ? `<img src="${escapeHtml(b.coverUrl)}" alt="">` : '<div class="pc-cover"></div>'}
           <div style="min-width:0"><h2 class="wz-h">${escapeHtml(b.title || 'Untitled book')}</h2>${pill(bookStatus(b.status))}</div></div>
         ${b.status === 'published' ? copyLinkBtn(b) + '<p class="wz-p">Tap what you want to change. Changes save by themselves and go live shortly.</p>' : '<p class="wz-p">Tap what you want to change. Changes save by themselves.</p>'}
-        <div class="eb-list">${rows.map(r => `<button type="button" class="eb-row" data-sec="${r[0]}"><span><b>${r[1]}</b><small>${escapeHtml(r[2])}</small></span><i>›</i></button>`).join('')}</div></div>`;
+        <div class="eb-list">${rows.map(r => `<button type="button" class="eb-row" data-sec="${r[0]}"><span><b>${r[1]}</b><small>${escapeHtml(r[2])}</small></span><i>›</i></button>`).join('')}</div>
+        ${b.status === 'published' ? `<div class="bk-extra" style="margin-top:18px"><button type="button" class="danger" id="ebUnpub">Unpublish this book</button></div><div class="save-msg" id="ebUnpubMsg" style="text-align:center"></div>` : ''}
+        ${b.status === 'review' ? `<div class="bk-extra" style="margin-top:18px"><button type="button" id="ebCancelRev">Cancel review</button></div><div class="save-msg" id="ebCancelMsg" style="text-align:center"></div>` : ''}</div>`;
       main.querySelectorAll('[data-sec]').forEach(x => x.addEventListener('click', () => openSection(Number(x.dataset.sec))));
+      const cr = document.getElementById('ebCancelRev');
+      if (cr) cr.addEventListener('click', async () => {
+        if (!confirm('Take this book out of review? You can keep editing it and send it for review again whenever you’re ready.')) return;
+        cr.disabled = true; cr.textContent = 'Please wait…';
+        try {
+          await api('/api/publishing/books/' + encodeURIComponent(b.id) + '/cancel-review', { method: 'POST' });
+          bust('/api/publishing/overview'); BOOKS = null; renderBookForm(b.id);
+        } catch (err) { cr.disabled = false; cr.textContent = 'Cancel review'; const m = document.getElementById('ebCancelMsg'); if (m) { m.textContent = err.message; m.className = 'save-msg err'; } }
+      });
+      const up = document.getElementById('ebUnpub');
+      if (up) up.addEventListener('click', async () => {
+        if (!confirm('Take this book off sale? Readers won’t be able to buy it. People who already bought it keep their copy. You can edit it and send it for review to put it back on sale.')) return;
+        up.disabled = true; up.textContent = 'Please wait…';
+        try {
+          await flush();
+          await api('/api/publishing/books/' + encodeURIComponent(b.id) + '/unpublish', { method: 'POST' });
+          bust('/api/publishing/overview'); BOOKS = null; renderBookForm(b.id);
+        } catch (err) { up.disabled = false; up.textContent = 'Unpublish this book'; const m = document.getElementById('ebUnpubMsg'); if (m) { m.textContent = err.message; m.className = 'save-msg err'; } }
+      });
     }
     function paintSection() {
       main.innerHTML = `
