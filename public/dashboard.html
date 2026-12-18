@@ -53,6 +53,7 @@ a.browse:hover svg{transform:translateX(2px);}
   background:var(--c-bg,#fff);border:1px solid var(--c-line,#e2e8f0);border-radius:18px;box-shadow:0 18px 44px rgba(15,23,42,.18);
   transform-origin:top right;animation:menuIn .16s ease-out;}
 .menu[hidden]{display:none;}
+html .menu{background:var(--c-bg,#fff) !important;-webkit-backdrop-filter:none !important;backdrop-filter:none !important;border:1px solid var(--c-line,#e2e8f0) !important;box-shadow:0 18px 44px rgba(15,23,42,.18) !important}
 @keyframes menuIn{from{opacity:0;transform:translateY(-6px) scale(.97);}to{opacity:1;transform:none;}}
 .menu-label{padding:8px 12px 6px;font-size:0.7rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--c-mute,#94a3b8);}
 .menu button{display:flex;align-items:center;gap:12px;width:100%;padding:11px 12px;border:0;background:none;border-radius:12px;
