@@ -149,7 +149,7 @@ const STEPS = 6;
 const bookDto = (id, b) => ({
   id, title: b.title || '', subtitle: b.subtitle || '', description: b.description || '', language: b.language || 'English',
   categoryCode: b.categoryCode || '', categoryLabel: b.categoryLabel || '', subcategories: b.subcategories || [], keywords: b.keywords || [],
-  priceNGN: b.priceNGN || null, coverUrl: b.coverUrl || null, status: b.status || 'draft', sales: b.sales || 0,
+  priceNGN: b.priceNGN || null, isFree: b.isFree === true, downloads: b.downloads || 0, coverUrl: b.coverUrl || null, status: b.status || 'draft', sales: b.sales || 0,
   shortCode: b.shortCode || '', authorName: b.authorName || '', wizardStep: Number.isInteger(b.wizardStep) ? b.wizardStep : 0,
   copyrightConfirmed: !!(b.copyright && b.copyright.confirmed), reviewNote: b.reviewNote || null,
   previewAuto: typeof b.previewAuto === 'boolean' ? b.previewAuto : null,
@@ -195,7 +195,16 @@ function patchBook(body, current, strict) {
     }
     u.keywords = out.slice(0, 7);
   }
-  if ('priceNGN' in b) {
+  // Free book: the reader still goes through checkout but pays ₦0. No price, no discount, no affiliate, no royalty.
+  const freeNow = 'isFree' in b ? b.isFree === true : current.isFree === true;
+  if ('isFree' in b) {
+    if (b.isFree === true) { u.isFree = true; u.priceNGN = 0; u.affiliateEnabled = false; u.affiliateRate = null; }
+    else {
+      u.isFree = false;
+      if (current.isFree === true && !('priceNGN' in b)) { if (strict) return bad('Set a price to make this book paid.'); u.priceNGN = null; }
+    }
+  }
+  if ('priceNGN' in b && !freeNow) {
     if (b.priceNGN === '' || b.priceNGN == null) { if (strict) return bad('Set a price.'); u.priceNGN = null; }
     else { const p = Math.round(Number(b.priceNGN)); if (!Number.isFinite(p) || p < 500 || p > 1000000) return bad('Price must be between ₦500 and ₦1,000,000.'); u.priceNGN = p; }
   }
@@ -222,6 +231,10 @@ function patchBook(body, current, strict) {
       if (t - Date.now() > 366 * 86400000) return bad('A discount can run for up to a year. Pick an earlier end date.');
       if (pct) { endsAt = t; u.discountEndsAt = TS.fromMillis(t); }
     }
+  }
+  if (freeNow) {
+    if ('discountPercent' in b && Number(b.discountPercent)) return bad('A free book can’t have a discount.');
+    pct = null; u.discountPercent = null; u.discountEndsAt = null;
   }
   const priceNow = 'priceNGN' in u ? u.priceNGN : current.priceNGN;
   if (pct && priceNow && Math.round(priceNow * (100 - pct) / 100) < 100) return bad('That would take the price below ₦100. Lower the discount.');
@@ -365,7 +378,7 @@ router.post('/api/publishing/books/:id/submit', requireUser, wrap(async (req, re
   if (String(b.description || '').trim().length < 30) missing.push('description');
   if (!b.language) missing.push('language');
   if (!b.categoryCode) missing.push('category');
-  if (!(b.priceNGN >= 500)) missing.push('price');
+  if (!(b.isFree === true || b.priceNGN >= 500)) missing.push('price');
   if (!b.coverUrl) missing.push('cover');
   if (!(b.manuscript && b.manuscript.publicId)) missing.push('PDF');
   if (!(b.preview && b.preview.publicId) && typeof b.previewAuto !== 'boolean') missing.push('preview choice');
@@ -405,6 +418,7 @@ router.put('/api/publishing/books/:id/affiliate', requireUser, wrap(async (req, 
   const snap = await ref.get();
   if (!snap.exists || snap.data().authorUid !== req.uid) return res.status(404).json({ error: 'Book not found.' });
   const enabled = !!(req.body || {}).enabled;
+  if (enabled && snap.data().isFree === true) return res.status(400).json({ error: 'A free book doesn’t pay commission, so it can’t have an affiliate program.' });
   const terms = await getTerms();
   if (!enabled) { await ref.update({ affiliateEnabled: false, updatedAt: TS.now() }); return res.json({ ok: true }); }
   const pct = Number((req.body || {}).commissionPercent);
@@ -437,6 +451,7 @@ router.post('/api/publishing/affiliate/invites', requireUser, wrap(async (req, r
   if (em === normEmail(me.data.email)) return res.status(400).json({ error: 'You can\u2019t invite yourself.' });
   const bookSnap = await db.collection('authorBooks').doc(String(bookId || '')).get();
   if (!bookSnap.exists || bookSnap.data().authorUid !== req.uid) return res.status(404).json({ error: 'Book not found.' });
+  if (bookSnap.data().isFree === true) return res.status(400).json({ error: 'A free book doesn’t pay commission, so you can’t invite an affiliate for it.' });
   const terms = await getTerms(), max = Math.floor(terms.royaltyRate * 100);
   const pct = Number(commissionPercent);
   if (!Number.isFinite(pct) || pct < 1 || pct > max) return res.status(400).json({ error: `Commission must be between 1% and ${max}%.` });
