@@ -12,6 +12,7 @@ const LANGUAGES = ['English', 'French', 'Yoruba', 'Igbo', 'Hausa', 'Nigerian Pid
 const MAX_PDF_MB = Number(process.env.MAX_PDF_MB || 10);   // Cloudinary's raw-file limit on the free plan
 
 const router = express.Router();
+const activityMail = require('../lib/activity-mail');   // template 16: publishing activity emails
 const TS = admin.firestore.Timestamp;
 const FV = admin.firestore.FieldValue;
 const BREVO_WELCOME_TEMPLATE_ID = 14;      // "Congratulations, you're now a MindShift Publisher"
@@ -386,6 +387,7 @@ router.post('/api/publishing/books/:id/submit', requireUser, wrap(async (req, re
   if (missing.length) return res.status(400).json({ error: 'Still needed: ' + missing.join(', ') + '.', missing });
   await bk.ref.update({ status: 'review', authorHold: false, submittedAt: TS.now(), updatedAt: TS.now() });
   notify({ uid: req.uid, app: 'author', kind: 'book', title: `Sent for review: ${b.title}`, body: 'MindShift will check your book and publish it once it’s approved.', link: '#books' });
+  activityMail.emailEvent({ app: 'author', id: req.uid, kind: 'bookSubmitted', params: { title: b.title } });
   res.json({ ok: true });
 }, 'Could not submit your book.'));
 
@@ -472,6 +474,7 @@ router.post('/api/publishing/affiliate/invites', requireUser, wrap(async (req, r
       email: em, commissionRate: rate, status: 'pending', createdAt: TS.now(), updatedAt: TS.now()
     });
     if (affUid) notify({ uid: affUid, app: 'affiliate', kind: 'invite', title: `Invitation: ${bookSnap.data().title}`, body: `${me.data.penName} invited you to promote this book at ${pct}% commission. Open Products to accept.`, link: '#products' });
+    if (affUid) activityMail.emailEvent({ app: 'affiliate', id: aff.docs[0].id, kind: 'invited', params: { title: bookSnap.data().title, authorName: me.data.penName, rate } });
   }
   res.json({ ok: true, id });
 }, 'Could not create the invitation.'));
@@ -600,5 +603,19 @@ router.put('/api/publishing/bank', requireUser, wrap(async (req, res) => {
   notify({ uid: req.uid, app: 'author', kind: 'security', title: 'Bank details updated', body: 'Your payout bank account was changed. If this wasn’t you, contact support right away.', link: '#settings' });
   res.json({ ok: true, bank, phone: upd.phone || null });
 }, 'Could not update your bank details. Please try again.'));
+
+// ---- Email notification settings (template 16 emails) ----
+router.get('/api/publishing/email-prefs', requireUser, wrap(async (req, res) => {
+  const snap = await db.collection('authors').doc(req.uid).get();
+  if (!snap.exists) return res.status(404).json({ error: 'No author account yet.' });
+  res.json({ items: activityMail.prefsView('author', snap.data()), email: snap.data().email || null });
+}, 'Could not load your notification settings.'));
+router.put('/api/publishing/email-prefs', requireUser, wrap(async (req, res) => {
+  const ref = db.collection('authors').doc(req.uid), snap = await ref.get();
+  if (!snap.exists) return res.status(404).json({ error: 'No author account yet.' });
+  const merged = Object.assign({}, snap.data().emailPrefs || {}, activityMail.cleanPrefs('author', req.body));
+  await ref.update({ emailPrefs: merged });
+  res.json({ ok: true, items: activityMail.prefsView('author', { emailPrefs: merged }) });
+}, 'Could not save your notification settings.'));
 
 module.exports = router;
