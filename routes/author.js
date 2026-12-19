@@ -445,6 +445,14 @@ router.get('/api/publishing/affiliate/invites', requireUser, wrap(async (req, re
   res.json({ invites });
 }, 'Could not load invitations.'));
 
+// Invitation emails to strangers are capped per author per day (resets on restart), so this can't be used to spam addresses.
+const _inviteMail = new Map();
+function inviteMailAllowed(uid) {
+  const k = uid + ':' + new Date().toISOString().slice(0, 10), n = _inviteMail.get(k) || 0;
+  if (n >= 10) return false;
+  if (_inviteMail.size > 2000) _inviteMail.clear();
+  _inviteMail.set(k, n + 1); return true;
+}
 router.post('/api/publishing/affiliate/invites', requireUser, wrap(async (req, res) => {
   const me = await loadAuthor(req, res); if (!me) return;
   const { bookId, email, commissionPercent } = req.body || {};
@@ -474,7 +482,11 @@ router.post('/api/publishing/affiliate/invites', requireUser, wrap(async (req, r
       email: em, commissionRate: rate, status: 'pending', createdAt: TS.now(), updatedAt: TS.now()
     });
     if (affUid) notify({ uid: affUid, app: 'affiliate', kind: 'invite', title: `Invitation: ${bookSnap.data().title}`, body: `${me.data.penName} invited you to promote this book at ${pct}% commission. Open Products to accept.`, link: '#products' });
-    if (affUid) activityMail.emailEvent({ app: 'affiliate', id: aff.docs[0].id, kind: 'invited', params: { title: bookSnap.data().title, authorName: me.data.penName, rate } });
+    if (!existing.exists) {   // one email per invitation, never a repeat when the author re-sends
+      const params = { title: bookSnap.data().title, authorName: me.data.penName, rate };
+      if (!aff.empty) activityMail.emailEvent({ app: 'affiliate', id: aff.docs[0].id, kind: 'invited', params });
+      else if (inviteMailAllowed(req.uid)) activityMail.emailTo({ app: 'affiliate', to: em, kind: 'invited', params: Object.assign({ newAccount: true }, params) });   // no account yet: invite them to create one
+    }
   }
   res.json({ ok: true, id });
 }, 'Could not create the invitation.'));
