@@ -264,6 +264,30 @@ router.post('/api/publishing/books', requireUser, wrap(async (req, res) => {
   res.json({ ok: true, id: ref.id });
 }, 'Could not start your book.'));
 
+// Free <-> paid and the affiliates on the book. Going FREE pauses every accepted invite (a free book pays no commission) and tells each
+// affiliate. Going PAID again leaves them paused until the author resumes them, so nobody starts earning again by surprise; the author
+// is told how many are waiting.
+async function onPricingSwitch(book, bookId, nowFree, authorUid, authorName) {
+  const col = db.collection('affiliateInvites');
+  if (nowFree) {
+    const q = await col.where('productId', '==', bookId).where('status', '==', 'accepted').limit(400).get();
+    if (q.empty) return;
+    const batch = db.batch();
+    q.docs.forEach(d => batch.update(d.ref, { status: 'paused', pausedReason: 'free', pausedAt: TS.now(), updatedAt: TS.now() }));
+    await batch.commit();
+    for (const d of q.docs) {
+      const i = d.data(); if (!i.affiliateCode) continue;
+      const a = await db.collection('affiliates').doc(i.affiliateCode).get();
+      if (a.exists && a.data().uid) notify({ uid: a.data().uid, app: 'affiliate', kind: 'info', title: `Invite paused: ${book.title}`, body: `${authorName} made this book free, so it can’t earn commission. Your invite is paused.`, link: '#products' });
+      activityMail.emailEvent({ app: 'affiliate', id: i.affiliateCode, kind: 'invitePaused', params: { title: book.title, authorName } });
+    }
+  } else {
+    const q = await col.where('productId', '==', bookId).where('status', '==', 'paused').limit(400).get();
+    if (q.empty) return;
+    notify({ uid: authorUid, app: 'author', kind: 'info', title: `${q.size} affiliate invite${q.size === 1 ? ' is' : 's are'} on hold`, body: `“${book.title}” is priced again. Resume the invites in the Affiliate tab so those affiliates earn again.`, link: '#affiliate' });
+    activityMail.emailEvent({ app: 'author', id: authorUid, kind: 'invitesOnHold', params: { title: book.title, count: q.size } });
+  }
+}
 router.put('/api/publishing/books/:id', requireUser, wrap(async (req, res) => {
   const me = await loadAuthor(req, res); if (!me) return;
   const ref = db.collection('authorBooks').doc(String(req.params.id));
@@ -272,6 +296,8 @@ router.put('/api/publishing/books/:id', requireUser, wrap(async (req, res) => {
   const strict = !['draft', 'unpublished'].includes(snap.data().status || 'draft');
   const r = patchBook(req.body, snap.data(), strict); if (r.error) return res.status(400).json({ error: r.error });
   if (Object.keys(r.update).length) await ref.update({ ...r.update, updatedAt: TS.now() });
+  const was = snap.data(), wasFree = was.isFree === true, nowFree = ('isFree' in r.update ? r.update.isFree : was.isFree) === true;
+  if (wasFree !== nowFree) onPricingSwitch({ ...was, ...r.update }, snap.id, nowFree, req.uid, me.data.penName).catch(e => console.warn('[pricing switch]', e && e.message || e));   // after the reply: never slows or breaks a save
   res.json({ ok: true, savedAt: new Date().toISOString() });
 }, 'Could not save your changes.'));
 
@@ -491,6 +517,34 @@ router.post('/api/publishing/affiliate/invites', requireUser, wrap(async (req, r
   res.json({ ok: true, id });
 }, 'Could not create the invitation.'));
 
+// Resume paused invites (one, or all of this author's). A paused invite can only resume once its book has a price.
+async function resumeInvite(doc, authorName) {
+  const i = doc.data();
+  const b = await db.collection('authorBooks').doc(i.productId).get();
+  if (!b.exists || b.data().isFree === true) return false;
+  await doc.ref.update({ status: 'accepted', resumedAt: TS.now(), updatedAt: TS.now() });
+  if (i.affiliateCode) {
+    const a = await db.collection('affiliates').doc(i.affiliateCode).get();
+    if (a.exists && a.data().uid) notify({ uid: a.data().uid, app: 'affiliate', kind: 'info', title: `Invite active again: ${i.bookTitle}`, body: `${authorName} resumed your invitation. Sales through your link earn commission again.`, link: '#products' });
+    activityMail.emailEvent({ app: 'affiliate', id: i.affiliateCode, kind: 'inviteResumed', params: { title: i.bookTitle, authorName, rate: i.commissionRate } });
+  }
+  return true;
+}
+router.post('/api/publishing/affiliate/invites/resume-all', requireUser, wrap(async (req, res) => {
+  const me = await loadAuthor(req, res); if (!me) return;
+  const q = await db.collection('affiliateInvites').where('authorUid', '==', req.uid).where('status', '==', 'paused').limit(200).get();
+  const resumed = [];
+  for (const d of q.docs) if (await resumeInvite(d, me.data.penName)) resumed.push(d.id);
+  res.json({ ok: true, resumed, waiting: q.size - resumed.length });
+}, 'Could not resume the invitations.'));
+router.post('/api/publishing/affiliate/invites/:id/resume', requireUser, wrap(async (req, res) => {
+  const me = await loadAuthor(req, res); if (!me) return;
+  const snap = await db.collection('affiliateInvites').doc(String(req.params.id)).get();
+  if (!snap.exists || snap.data().authorUid !== req.uid) return res.status(404).json({ error: 'Invitation not found.' });
+  if (snap.data().status !== 'paused') return res.status(400).json({ error: 'This invitation isn’t paused.' });
+  if (!(await resumeInvite(snap, me.data.penName))) return res.status(400).json({ error: 'Set a price on this book first. A free book can’t pay commission.' });
+  res.json({ ok: true });
+}, 'Could not resume the invitation.'));
 router.post('/api/publishing/affiliate/invites/:id/revoke', requireUser, wrap(async (req, res) => {
   const me = await loadAuthor(req, res); if (!me) return;
   const ref = db.collection('affiliateInvites').doc(String(req.params.id));
