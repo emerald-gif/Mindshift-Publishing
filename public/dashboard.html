@@ -1638,11 +1638,23 @@ html .menu{background:var(--c-bg,#fff) !important;-webkit-backdrop-filter:none !
         </div>
         <div id="iList"></div><div style="height:40px"></div>`;
       const paintInv = () => {
-        document.getElementById('iList').innerHTML = section('Invitations', invites.map(i => dsRow(escapeHtml(i.email), `${escapeHtml(i.bookTitle)} · ${i.commissionPercent}%`, fmtDate(i.createdAt), pill(i.status[0].toUpperCase() + i.status.slice(1)),
-          `<button type="button" class="ds-btn" data-rv="${escapeHtml(i.id)}">Revoke</button>`)), 'No invitations yet.');
+        const paused = invites.filter(i => i.status === 'paused').length;
+        document.getElementById('iList').innerHTML = (paused ? `<div class="note" style="margin-top:16px"><b>${paused} invitation${paused === 1 ? ' is' : 's are'} paused.</b> They pause when a book is made free, because a free book can’t pay commission. Once the book has a price again, resume them so those affiliates earn again. <div style="margin-top:10px"><button type="button" class="ds-btn" data-rsall>Resume all</button></div></div>` : '') +
+          section('Invitations', invites.map(i => dsRow(escapeHtml(i.email), `${escapeHtml(i.bookTitle)} · ${i.commissionPercent}%`, fmtDate(i.createdAt), pill(i.status[0].toUpperCase() + i.status.slice(1)),
+          (i.status === 'paused' ? `<button type="button" class="ds-btn" data-rs="${escapeHtml(i.id)}">Resume</button> ` : '') + `<button type="button" class="ds-btn" data-rv="${escapeHtml(i.id)}">Revoke</button>`)), 'No invitations yet.');
       };
       paintInv();
       document.getElementById('iList').addEventListener('click', async (e) => {
+        const rs = e.target.closest('[data-rs]'), ra = e.target.closest('[data-rsall]');
+        if (rs || ra) {
+          const b = rs || ra; b.disabled = true;
+          try {
+            if (rs) { await api('/api/publishing/affiliate/invites/' + encodeURIComponent(rs.dataset.rs) + '/resume', { method: 'POST' }); invites.forEach(i => { if (i.id === rs.dataset.rs) i.status = 'accepted'; }); }
+            else { const r = await api('/api/publishing/affiliate/invites/resume-all', { method: 'POST' }); invites.forEach(i => { if ((r.resumed || []).includes(i.id)) i.status = 'accepted'; }); if (r.waiting) alert(r.waiting + ' invitation(s) stay paused because their book is still free. Give the book a price first.'); }
+            paintInv();
+          } catch (err) { b.disabled = false; alert(err.message); }
+          return;
+        }
         const x = e.target.closest('[data-rv]'); if (!x) return;
         x.disabled = true;
         try { await api('/api/publishing/affiliate/invites/' + encodeURIComponent(x.dataset.rv) + '/revoke', { method: 'POST' }); invites = invites.filter(i => i.id !== x.dataset.rv); paintInv(); }
