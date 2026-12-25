@@ -79,6 +79,9 @@
     ['#4f46e5', '#06b6d4'], ['#7c3aed', '#ec4899'], ['#f97316', '#f43f5e'], ['#059669', '#22d3ee'], ['#2563eb', '#7c3aed'],
     ['#db2777', '#f59e0b'], ['#0891b2', '#4f46e5'], ['#65a30d', '#10b981'], ['#e11d48', '#7c3aed'], ['#d97706', '#ef4444']
   ];
+  // Pictures a sign-in provider makes up for people who never set one (Google's coloured letter circle, ui-avatars).
+  // They load fine, so the app thinks they are real photos. Treat them as "no picture" → blank silhouette.
+  var AUTOGEN = /googleusercontent\.com\/a\/default-user|ui-avatars\.com\/api/i;
   var GENERIC = /^(author|user|logo|image|photo|avatar|profile|profile photo|profile picture|mindshift books user)$/i;
   var ICON = '<svg viewBox="0 0 24 24" width="55%" height="55%" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8.5" r="3.6"/><path d="M4.8 20c.9-3.6 3.8-5.4 7.2-5.4s6.3 1.8 7.2 5.4"/></svg>';
 
@@ -126,20 +129,17 @@
       '.msb-avatar-fb.neutral{background:linear-gradient(135deg,#94a3b8,#64748b)!important}';
     document.head.appendChild(st);
   }
-  function showFallback(img) {
+  function showFallback(img, force) {
     if (!img || img.dataset.msbFb === '1' || !img.parentNode) return;
-    if (!isAvatar(img)) return;
+    if (!force && !isAvatar(img)) return;
     addStyle();
     var r = img.getBoundingClientRect(), cs = getComputedStyle(img);
     var size = Math.round(r.width || parseFloat(cs.width) || img.width || 36), hgt = Math.round(r.height || parseFloat(cs.height) || img.height || size);
-    var name = nameFor(img), ini = initialsOf(name);
+    var name = nameFor(img);
     var span = document.createElement('span');
-    span.className = (img.className ? img.className + ' ' : '') + 'msb-avatar-fb' + (ini ? '' : ' neutral');
+    span.className = (img.className ? img.className + ' ' : '') + 'msb-avatar-fb msb-ph';
     span.setAttribute('role', 'img'); span.setAttribute('aria-label', name || 'Profile picture');
-    span.style.cssText = 'width:' + size + 'px;height:' + hgt + 'px;border-radius:' + (cs.borderTopLeftRadius && cs.borderTopLeftRadius !== '0px' ? cs.borderTopLeftRadius : '50%') +
-      ';font-size:' + Math.max(10, Math.round(Math.min(size, hgt) * (ini.length > 1 ? 0.38 : 0.46))) + 'px;background:linear-gradient(135deg,' +
-      (function () { var p = PALETTE[hash((name || 'x').toLowerCase()) % PALETTE.length]; return p[0] + ',' + p[1]; })() + ')';
-    if (ini) span.textContent = ini; else span.innerHTML = ICON;
+    span.style.cssText = 'width:' + size + 'px;height:' + hgt + 'px;border-radius:' + (cs.borderTopLeftRadius && cs.borderTopLeftRadius !== '0px' ? cs.borderTopLeftRadius : '50%') + ';';
     img.dataset.msbFb = '1'; img.style.display = 'none';
     img.parentNode.insertBefore(span, img.nextSibling);
     img._msbFb = span;
@@ -150,12 +150,13 @@
     img._msbFb = null; img.dataset.msbFb = ''; img.style.display = '';
   }
   document.addEventListener('error', function (e) { var t = e.target; if (t && t.tagName === 'IMG') showFallback(t); }, true);
-  document.addEventListener('load', function (e) { var t = e.target; if (t && t.tagName === 'IMG' && t.dataset && t.dataset.msbFb === '1' && t.naturalWidth > 0) restore(t); }, true);
+  document.addEventListener('load', function (e) { var t = e.target; if (t && t.tagName === 'IMG' && t.dataset && t.dataset.msbFb === '1' && t.naturalWidth > 0 && !AUTOGEN.test(t.currentSrc || t.src || '')) restore(t); }, true);
 
   // pictures that had already failed before this script ran, and "no picture" cases that quietly use the site logo
   var LOGO = /(^|\/)logo\.jpg(\?|$)/i;
   function check(img) {
     if (!img || img.tagName !== 'IMG') return;
+    if (AUTOGEN.test(img.getAttribute('src') || '')) { showFallback(img, true); return; }
     if (img.complete && img.naturalWidth === 0 && img.getAttribute('src')) { showFallback(img); return; }
     if (img.hasAttribute('data-author-photo') && LOGO.test(img.getAttribute('src') || '')) {
       var alt = (img.getAttribute('alt') || '').trim();
@@ -168,10 +169,129 @@
     try {
       new MutationObserver(function (muts) {
         for (var i = 0; i < muts.length; i++) {
+          if (muts[i].type === 'attributes') { check(muts[i].target); continue; }
           var added = muts[i].addedNodes;
           for (var j = 0; j < added.length; j++) { var n = added[j]; if (n.nodeType !== 1) continue; if (n.tagName === 'IMG') check(n); else scan(n); }
         }
-      }).observe(document.documentElement, { childList: true, subtree: true });
+      }).observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['src'] });
+    } catch (e) {}
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+})();
+
+/* ═══════════════════════════════════════════════════════════════════════
+   TOP-GAP FIX (iOS Chrome / Gmail in-app browser)
+   Pages pad their top bars with env(safe-area-inset-top) so nothing hides under the notch. That is only right
+   when the site is installed to the home screen. In a normal browser tab the page already starts below the
+   browser bar, but some iOS browsers still report a ~55px notch inset there → a big blank band above headers
+   (Notifications, Messages, viewers…). Here, when NOT installed, every use of that inset is turned into 0px —
+   in style sheets (linked, inline, and ones injected later) and in inline style attributes.
+   Installed / standalone mode is left exactly as it was.
+   ═══════════════════════════════════════════════════════════════════════ */
+(function () {
+  try {
+    var mm = window.matchMedia;
+    if ((mm && (mm('(display-mode: standalone)').matches || mm('(display-mode: fullscreen)').matches)) || navigator.standalone === true) return;
+  } catch (e) {}
+  var KEY = 'safe-area-inset-top';
+  var RE = /env\(\s*safe-area-inset-top\s*(?:,[^)]*)?\)/g;
+
+  function fixSheet(sheet) {
+    var rules;
+    try { rules = sheet && sheet.cssRules; } catch (e) { return; }      // cross-origin sheet: not ours to touch
+    if (!rules) return;
+    for (var i = 0; i < rules.length; i++) {
+      var r = rules[i], t = r.cssText;
+      if (!t || t.indexOf(KEY) < 0) continue;
+      try { sheet.insertRule(t.replace(RE, '0px'), i); sheet.deleteRule(i + 1); } catch (e) {}   // insert first: if it fails nothing is lost
+    }
+  }
+  function fixInline(el) {
+    var v = el.getAttribute && el.getAttribute('style');
+    if (v && v.indexOf(KEY) > -1) el.setAttribute('style', v.replace(RE, '0px'));
+  }
+  function fixTree(root) {
+    if (!root || root.nodeType !== 1) return;
+    var tag = root.tagName;
+    if (tag === 'STYLE' || (tag === 'LINK' && root.sheet)) fixSheet(root.sheet);
+    fixInline(root);
+    if (!root.querySelectorAll) return;
+    var st = root.querySelectorAll('style'); for (var i = 0; i < st.length; i++) fixSheet(st[i].sheet);
+    var il = root.querySelectorAll('[style*="' + KEY + '"]'); for (var j = 0; j < il.length; j++) fixInline(il[j]);
+  }
+  function fixAll() {
+    for (var i = 0; i < document.styleSheets.length; i++) fixSheet(document.styleSheets[i]);
+    fixTree(document.documentElement);
+  }
+
+  fixAll();
+  document.addEventListener('DOMContentLoaded', fixAll);
+  window.addEventListener('load', fixAll);
+  document.addEventListener('load', function (e) { var t = e.target; if (t && t.tagName === 'LINK') fixSheet(t.sheet); }, true);   // stylesheets that finish loading later
+  try {
+    new MutationObserver(function (muts) {
+      for (var i = 0; i < muts.length; i++) {
+        var added = muts[i].addedNodes;
+        for (var j = 0; j < added.length; j++) fixTree(added[j]);       // styles injected by scripts, and elements created with an inline style
+      }
+    }).observe(document.documentElement, { childList: true, subtree: true });
+  } catch (e) {}
+})();
+
+/* ═══════════════════════════════════════════════════════════════════════
+   BLANK PROFILE PICTURE
+   Someone with no photo gets the plain grey "person" silhouette (head + shoulders, like Instagram) instead of
+   a coloured circle with their first letter. One class does it:  .msb-ph  (background silhouette, letter hidden).
+   This file also adds the class on its own to any avatar circle that would otherwise show a single letter,
+   so every page, including ones built later, gets it without wiring anything up.
+   ═══════════════════════════════════════════════════════════════════════ */
+(function () {
+  if (window.MSBAvatar) return;
+  function svg(bg, fg) {
+    return "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' fill='" + bg + "'/>" +
+      "<circle cx='50' cy='36' r='18.5' fill='" + fg + "'/><ellipse cx='50' cy='100' rx='34' ry='28' fill='" + fg + "'/></svg>";
+  }
+  var LIGHT = svg('#d1d5db', '#ffffff'), DARK = svg('#3b4252', '#8a93a6');
+  function uri(s) { return 'data:image/svg+xml,' + encodeURIComponent(s); }
+  window.MSBAvatar = { uri: uri(LIGHT), uriDark: uri(DARK) };
+  var st = document.createElement('style'); st.id = 'msb-ph-style';
+  st.textContent =
+    '.msb-ph{background:#d1d5db url("' + uri(LIGHT) + '") center/cover no-repeat!important;color:transparent!important;font-size:0!important;text-shadow:none!important}' +
+    'html[data-theme="dark"] .msb-ph{background:#3b4252 url("' + uri(DARK) + '") center/cover no-repeat!important}';
+  (document.head || document.documentElement).appendChild(st);
+
+  var CLS = /(^|[\s_-])[ms]?(av|avatar)($|[\s_-])/i;      // av, c-av, sug-av, mav, sav, avatar-photo-wrap …
+  var ONE = /^[\p{L}\p{N}?]$/u;                           // exactly one letter / digit / "?"
+  function mark(el) {
+    if (!el || el.nodeType !== 1 || el.classList.contains('msb-ph')) return;
+    var c = el.getAttribute('class') || '';
+    if (!c || /(^|\s)notif-av(\s|$)/.test(c)) return;      // notifications decide for themselves (MindShift system messages keep their M)
+    if (!CLS.test(c) && !(el.matches && el.matches('.hero .ph'))) return;
+    if (!ONE.test((el.textContent || '').trim())) return;
+    if (el.parentElement && el.parentElement.closest && el.parentElement.closest('.msb-ph')) return;
+    el.classList.add('msb-ph');
+  }
+  function up(el) { for (var i = 0; el && i < 3; i++, el = el.parentElement) mark(el); }
+  function sweep(root) {
+    if (!root || root.nodeType !== 1) return;
+    mark(root);
+    var l = root.querySelectorAll ? root.querySelectorAll('[class*="av"],.hero .ph') : [];
+    for (var i = 0; i < l.length; i++) mark(l[i]);
+  }
+  function start() {
+    sweep(document.body);
+    try {
+      new MutationObserver(function (muts) {
+        for (var i = 0; i < muts.length; i++) {
+          var m = muts[i];
+          if (m.type === 'characterData') { up(m.target.parentElement); continue; }
+          up(m.target);
+          for (var j = 0; j < m.addedNodes.length; j++) {
+            var n = m.addedNodes[j];
+            if (n.nodeType === 1) sweep(n); else if (n.nodeType === 3) up(n.parentElement);
+          }
+        }
+      }).observe(document.documentElement, { childList: true, subtree: true, characterData: true });
     } catch (e) {}
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
@@ -316,13 +436,26 @@
     }
   }
   function showPage() { hiddenEls.forEach(function (k) { k.removeAttribute('data-edge-hid'); }); hiddenEls = []; }
+  // The phone's top bar (Safari's status-bar strip) takes the overlay's colour too, then goes back on close.
+  var barPrev = null;
+  function setBar(c) {
+    var m = document.querySelector('meta[name="theme-color"]'); if (!m) return;
+    if (barPrev === null) barPrev = m.getAttribute('content');
+    m.setAttribute('content', c);
+  }
+  function restoreBar() {
+    if (barPrev === null) return;
+    var m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute('content', barPrev);
+    barPrev = null;
+  }
   function enable(overlay, color) {
     root.style.setProperty('--msb-edge-bg', color || '#000');
+    setBar(color || '#000');
     if (!on) { on = true; hidePage(overlay); root.classList.add('msb-edge-lock'); }
   }
   function disable() {
     if (!on) return; on = false;
-    root.classList.remove('msb-edge-lock'); root.style.removeProperty('--msb-edge-bg'); showPage();
+    root.classList.remove('msb-edge-lock'); root.style.removeProperty('--msb-edge-bg'); showPage(); restoreBar();
   }
   window.MSBEdge = {
     on: function (el, color) { manual = true; enable(el, color); },
@@ -386,3 +519,125 @@ window.MSBRepaint = function () {
     setTimeout(function () { window.dispatchEvent(new Event('scroll')); }, 120);
   });
 };
+
+/* ── Home-screen icon + installable web app (added with browser push) ──
+   Gives EVERY page that loads theme.js the MindShift logo as its app icon and links the web app manifest, so
+   "Add to Home Screen" shows the logo (not a grey letter) and — on iPhone — installs as a real app, which is what
+   lets it receive push notifications. Skips anything a page already declares itself. */
+(function(){
+  try{
+    var h = document.head; if(!h) return;
+    var add = function(rel, href, extra){
+      if(h.querySelector('link[rel="'+rel+'"]')) return;
+      var l = document.createElement('link'); l.rel = rel; l.href = href;
+      if(extra) for(var k in extra) l.setAttribute(k, extra[k]);
+      h.appendChild(l);
+    };
+    add('manifest', '/manifest.webmanifest');
+    add('apple-touch-icon', '/apple-touch-icon.png');
+    if(!h.querySelector('meta[name="apple-mobile-web-app-title"]')){
+      var m = document.createElement('meta'); m.name = 'apple-mobile-web-app-title'; m.content = 'MindShift Books'; h.appendChild(m);
+    }
+  }catch(e){}
+})();
+
+/* ── Phone text sizes: slightly smaller across the app (matches the feed). One place to tune. ── */
+(function(){
+  var h = 'html body ';
+  var rules = {
+    '.pcard-text':'14.5px', '.acard-title':'16.5px', '.acard-author-name':'13px',
+    /* profile + MindShift profile */
+    '.profile-name':'20px', '.profile-bio':'13.5px', '.stats-row .stat-num':'15.5px', '.follow-name':'13.5px',
+    '.ms-hero .profile-name':'22px', '.ms-hero .profile-bio':'13.5px', '.ms-hero .stat-num':'15.5px',
+    /* notifications */
+    '.notif-sheet-title':'17px', '.notif-msg':'13px', '.notif-av':'15px', '.notif-empty-ttl':'15.5px',
+    /* search */
+    '.xacc-name':'13.5px', '.xcard.big .xcard-title':'14px',
+    /* settings */
+    '.me-name':'19px'
+  };
+  if(/^\/messages/.test(location.pathname)) Object.assign(rules, {
+    '.bar-title':'20px', '.row-name':'15px', '.row-last':'13.5px', '.chat-name':'15.5px', '.msg':'14.5px',
+    '.prow-name':'15px', '.prow-sub':'13px', '.pres-name':'14px', '.sheet-item':'15px', '.rx-name':'15px',
+    '.in-name':'20px', '.in-row':'15px'
+  });
+  var css = '@media (max-width:719px){' + Object.keys(rules).map(function(s){ return h + s + '{font-size:' + rules[s] + '}'; }).join('') + '}';
+  function add(){ var st = document.createElement('style'); st.id = 'msbTextSizes'; st.textContent = css; document.head.appendChild(st); }
+  if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', add); else add();
+})();
+
+/* ── Shared polish: feel only, nothing here changes layout. Delete this block to undo it. ── */
+(function(){
+  var css = [
+    'html{-webkit-text-size-adjust:100%;text-size-adjust:100%}',
+    'body{-webkit-font-smoothing:antialiased}',
+    'button,a,[role="button"],label{-webkit-tap-highlight-color:transparent;touch-action:manipulation}',
+    /* gentle press: uses "scale", so it never overrides a button\'s own transform */
+    'button:not(:disabled),[role="button"]{transition-property:scale,opacity,background-color,color,border-color,box-shadow,transform;transition-duration:.15s}',
+    'button:not(:disabled):active,[role="button"]:active{scale:.97;opacity:.85}',
+    /* drawers glide the same way everywhere */
+    '.share-sheet,.auth-sheet,.download-sheet,.rp-sheet{transition-timing-function:cubic-bezier(.32,.72,0,1)!important;overscroll-behavior:contain}',
+    /* keyboard users still see where they are */
+    'button:focus-visible,a:focus-visible{outline:2px solid #4f46e5;outline-offset:2px}',
+    '@media (prefers-reduced-motion:reduce){button:active,[role="button"]:active{scale:1}}'
+  ].join('');
+  var st = document.createElement('style'); st.id = 'msbPolish'; st.textContent = css;
+  /* first in <head>, so every page\'s own styles still win */
+  var h = document.head; h.insertBefore(st, h.firstChild);
+})();
+
+/* ── Christmas 2026: a hat on the header logo and gentle snow. Switches itself off after January 1. ── */
+(function(){
+  if (Date.now() >= new Date(2027, 0, 2).getTime()) return;
+  var HAT = '<svg viewBox="0 0 40 32" width="100%" height="100%"><path d="M6 24C8 10 18 2 28 5c5 2 7 7 8 12l-6-4c0 4 1 8 2 11z" fill="#dc2626"/><rect x="3" y="21" width="32" height="8" rx="4" fill="#fff" stroke="#cbd5e1" stroke-width=".8"/><circle cx="35" cy="18" r="4.5" fill="#fff" stroke="#cbd5e1" stroke-width=".8"/></svg>';
+
+  function hats(){
+    document.querySelectorAll('img[src*="MINDSHIFT"], img[src*="logo.jpg"]').forEach(function(img){
+      if (img.dataset.xmas || !img.closest('header, nav, aside, [class*="brand"], [class*="topbar"], [class*="sidebar"]') || img.closest('.acard, footer')) return;
+      var w = img.offsetWidth;
+      if (w < 18 || w > 90) return;               // hidden right now, or not a logo-sized image
+      var host = img.parentElement;
+      while (host.parentElement && getComputedStyle(host).overflow !== 'visible') host = host.parentElement;
+      if (getComputedStyle(host).position === 'static') host.style.position = 'relative';
+      var i = img.getBoundingClientRect(), h = host.getBoundingClientRect(), hat = document.createElement('span');
+      hat.setAttribute('aria-hidden', 'true');
+      hat.style.cssText = 'position:absolute;pointer-events:none;z-index:2;transform:rotate(-14deg);width:' + (w * .82) + 'px;height:' + (w * .66) + 'px;left:' + (i.left - h.left - w * .2) + 'px;top:' + (i.top - h.top - w * .34) + 'px';
+      hat.innerHTML = HAT;
+      host.appendChild(hat);
+      img.dataset.xmas = '1';
+    });
+  }
+
+  function snow(){
+    try { if (sessionStorage.getItem('msb_snow')) return; sessionStorage.setItem('msb_snow', '1'); } catch (_) {}
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    var c = document.createElement('canvas'), x = c.getContext('2d'), W = innerWidth, H = innerHeight, d = Math.min(devicePixelRatio || 1, 2), start = null;
+    c.width = W * d; c.height = H * d; x.scale(d, d);
+    c.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:2147483000';
+    document.body.appendChild(c);
+    var dark = document.documentElement.getAttribute('data-theme') === 'dark';
+    var f = Array.from({ length: 45 }, function(){ return { x: Math.random() * W, y: -Math.random() * H, r: 1.5 + Math.random() * 2.5, v: 45 + Math.random() * 55, p: Math.random() * 6 }; });
+    var last;
+    requestAnimationFrame(function step(t){
+      if (start === null) start = last = t;
+      var age = (t - start) / 1000, dt = Math.min((t - last) / 1000, .05); last = t;
+      if (age > 12) return c.remove();
+      x.clearRect(0, 0, W, H);
+      x.globalAlpha = Math.min(1, (12 - age) / 3) * .85;
+      x.fillStyle = dark ? '#fff' : '#93b4f5';
+      f.forEach(function(s){
+        s.y += s.v * dt;
+        if (s.y > H && age < 8) s.y = -8;
+        x.beginPath(); x.arc(s.x + Math.sin(age + s.p) * 14, s.y, s.r, 0, 7); x.fill();
+      });
+      requestAnimationFrame(step);
+    });
+  }
+
+  function start(){
+    hats(); snow();
+    var wait; new MutationObserver(function(){ clearTimeout(wait); wait = setTimeout(hats, 250); }).observe(document.body, { childList: true, subtree: true });
+    addEventListener('load', hats);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+})();
