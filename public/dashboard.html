@@ -1080,7 +1080,7 @@ html .menu{background:var(--c-bg,#fff) !important;-webkit-backdrop-filter:none !
             <div class="bk-info">${pill(bookStatus(r.status))}
               <h3>${escapeHtml(r.title || 'Untitled book')}</h3>
               ${r.categoryLabel ? `<div class="bk-cat">${escapeHtml(r.categoryLabel)}</div>` : ''}
-              ${r.isFree ? `<div class="bk-price">Free</div>` : r.priceNGN ? `<div class="bk-price">${money(r.priceNGN)}</div>` : ''}</div>
+              ${r.isFree ? `<div class="bk-price">Free</div>` : r.priceNGN ? (r.discountActive && r.discountPercent ? `<div class="bk-price">${money(Math.round(r.priceNGN * (100 - r.discountPercent) / 100))} <s style="font-size:.78rem;font-weight:700;opacity:.55;margin-left:6px">${money(r.priceNGN)}</s></div>` : `<div class="bk-price">${money(r.priceNGN)}</div>`) : ''}</div>
           </div>
           ${draft ? `<div class="bk-progress"><span>Step ${r.wizardStep + 1} of ${STEP_NAMES.length} · ${escapeHtml(STEP_NAMES[r.wizardStep] || '')}</span><div><i style="width:${Math.round((r.wizardStep + 1) / STEP_NAMES.length * 100)}%"></i></div></div>`
                   : r.isFree ? `<div class="bk-stats"><div><b>${nf.format(r.downloads || 0)}</b><small>Downloads</small></div><div><b>Free</b><small>Price</small></div></div>`
