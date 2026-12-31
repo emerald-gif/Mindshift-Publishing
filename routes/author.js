@@ -66,7 +66,7 @@ async function loadAuthor(req, res) {
 
 router.get('/api/publishing/me', requireUser, wrap(async (req, res) => {
   const [snap, terms] = await Promise.all([db.collection('authors').doc(req.uid).get(), getTerms()]);
-  if (!snap.exists) return res.json({ author: null, terms: { royaltyPercent: Math.round(terms.royaltyRate * 100) } });
+  if (!snap.exists) return res.json({ author: null, photo: (await platformProfile(req.uid)).photo, terms: { royaltyPercent: Math.round(terms.royaltyRate * 100) } });
   const a = snap.data();
   const p = await platformProfile(req.uid);
   // The name on their books is always their profile name.
@@ -78,6 +78,7 @@ router.get('/api/publishing/me', requireUser, wrap(async (req, res) => {
   const earned = a.earned || 0, paidOut = a.paidOut || 0, queued = Math.max(0, a.pendingPayout || 0);
   const available = Math.max(0, earned - paidOut - queued);
   res.json({
+    photo: p.photo,
     author: {
       welcomed: !!a.welcomeSeen, penName: a.penName, name: a.name, profileName: p.name || a.name, photo: p.photo, username: p.username, email: a.email, phone: a.phone || null, status: a.status || 'active', bank: a.bank || null,
       sales: a.sales || 0, pendingPayout: queued, totalEarned: earned, totalPaidOut: paidOut, queuedPayout: queued,
