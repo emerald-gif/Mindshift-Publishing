@@ -158,7 +158,31 @@ footer{background:var(--dk);color:#b9c6d8;padding:48px 0 28px;font-size:.93rem}f
 <script>
 (function(){var si=document.getElementById('navSignIn'),box=document.getElementById('acct');if(!window.MSBAuth||!box)return;
 var av=document.getElementById('avBtn'),m=document.getElementById('acctMenu'),em=document.getElementById('acctEmail');
-MSBAuth.onChange(function(u){if(u){var n=(u.displayName||u.email||'?').trim();av.textContent=n.charAt(0).toUpperCase();em.textContent=u.email||u.displayName||'';box.hidden=false;si.style.display='none'}else{box.hidden=true;m.hidden=true;si.style.display=''}});
+/* signed in: show their picture (initial if none). Already a publisher: buttons lead to the dashboard, not "Start publishing". */
+var cur='';
+function face(url,letter){av.textContent=letter;if(!url)return;var i=new Image();i.alt='';i.referrerPolicy='no-referrer';
+i.style.cssText='width:100%;height:100%;border-radius:50%;object-fit:cover';i.onload=function(){av.textContent='';av.appendChild(i)};i.src=url}
+function publisher(yes){
+document.querySelectorAll('a.btn.p[href="/welcome"],a.btn.p[data-start]').forEach(function(l){
+if(!l.dataset.start)l.dataset.start=l.innerHTML;
+l.href=yes?'/dashboard':'/welcome';
+l.innerHTML=yes?(l.querySelector('.t-l')?'<span class="t-l">Go to dashboard</span><span class="t-s">Dashboard</span>':'Go to dashboard'):l.dataset.start;
+if(l.hasAttribute('aria-label'))l.setAttribute('aria-label',yes?'Go to dashboard':'Start publishing')})}
+function key(u){return 'msb_publisher_'+u.uid}
+MSBAuth.onChange(function(u){
+cur=u?u.uid:'';
+document.querySelectorAll('.fin a.g[href="/login"]').forEach(function(l){l.style.display=u?'none':''});
+if(!u){box.hidden=true;m.hidden=true;si.style.display='';publisher(false);return}
+var letter=(u.displayName||u.email||'?').trim().charAt(0).toUpperCase();
+face(u.photoURL,letter);em.textContent=u.email||u.displayName||'';box.hidden=false;si.style.display='none';
+try{publisher(localStorage.getItem(key(u))==='1')}catch(e){}
+u.getIdToken().then(function(t){return fetch('/api/publishing/me',{headers:{Authorization:'Bearer '+t}})}).then(function(r){return r.ok?r.json():null}).then(function(d){
+if(!d||cur!==u.uid)return;
+if(d.photo)face(d.photo,letter);
+publisher(!!d.author);
+try{localStorage.setItem(key(u),d.author?'1':'0')}catch(e){}
+}).catch(function(){});
+});
 av.onclick=function(e){e.stopPropagation();m.hidden=!m.hidden};
 document.addEventListener('click',function(e){if(!box.contains(e.target))m.hidden=true});
 document.getElementById('acctOut').onclick=function(){MSBAuth.signOut().then(function(){location.reload()})};
