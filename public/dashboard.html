@@ -1592,25 +1592,27 @@ html .menu{background:var(--c-bg,#fff) !important;-webkit-backdrop-filter:none !
     const tab = arg === 'invite' ? 'invite' : 'open';
     load(K_AFF, FETCH[K_AFF], (d) => {
       const max = ROY();
+      const live = d.books.filter(b => b.status === 'published');   // drafts and unpublished books can't be promoted
+      const sell = b => b.discountActive && b.discountPercent ? Math.max(100, Math.round(b.priceNGN * (100 - b.discountPercent) / 100)) : b.priceNGN;
       if (tab === 'open') {
         main.innerHTML = `${affTabs('open')}
           ${hero('Affiliate', 'Open a book to all affiliates', `Switch a book on and set the commission you give. It comes out of your ${max}% share, so you only pay when a sale happens.`)}
-          <div class="note" style="margin:12px 22px 0">Books only earn affiliates money once they are published.</div>
-          ${d.books.length ? d.books.map(b => b.isFree ? `<div class="card" style="margin-top:14px"><div class="card-title">${escapeHtml(b.title)}</div><div class="ds-s">Free book. Affiliates aren’t available because there is no sale to pay a commission on.</div></div>` : `
+          <div class="note" style="margin:12px 22px 0">Only published books appear here. Commission is worked out on the price the buyer pays, after any discount.</div>
+          ${live.length ? live.map(b => b.isFree ? `<div class="card" style="margin-top:14px"><div class="card-title">${escapeHtml(b.title)}</div><div class="ds-s">Free book. Affiliates aren’t available because there is no sale to pay a commission on.</div></div>` : `
           <div class="card" style="margin-top:14px" data-b="${escapeHtml(b.id)}">
             <div class="card-title">${escapeHtml(b.title)}</div>
-            <div class="ds-s" style="margin:-8px 0 12px">${money(b.priceNGN)} · ${pill(bookStatus(b.status))}</div>
+            <div class="ds-s" style="margin:-8px 0 12px">${money(sell(b))}${sell(b) < b.priceNGN ? ` <s style="opacity:.55">${money(b.priceNGN)}</s>` : ''} · ${pill(bookStatus(b.status))}</div>
             <div class="field"><label>Affiliate program</label><div class="chipset"><button type="button" class="chip ${b.affiliateEnabled ? '' : 'on'}" data-sw="0">Off</button><button type="button" class="chip ${b.affiliateEnabled ? 'on' : ''}" data-sw="1">On</button></div></div>
             <div class="field" data-cfg ${b.affiliateEnabled ? '' : 'hidden'}><label>Commission you give (1–${max}%)</label><input type="number" min="1" max="${max}" step="0.5" inputmode="decimal" data-pct value="${b.affiliatePercent == null ? '' : b.affiliatePercent}"><div class="ds-s" data-keep style="margin-top:6px"></div></div>
             <div class="save-msg" data-m></div>
             <button type="button" class="save-btn" data-save>Save</button>
-          </div>`).join('') : empty('Add a book first, then come back to set up affiliates.')}
+          </div>`).join('') : empty('Publish a book first, then come back to set up affiliates.')}
           <div style="height:40px"></div>`;
         main.querySelectorAll('[data-b]').forEach(card => {
           const b = d.books.find(x => x.id === card.dataset.b);
           let on = !!b.affiliateEnabled;
           const cfg = card.querySelector('[data-cfg]'), pct = card.querySelector('[data-pct]'), keep = card.querySelector('[data-keep]');
-          const k = () => { const p = Number(pct.value); keep.textContent = p >= 1 ? `Per sale: affiliate ≈ ${money(b.priceNGN * p / 100)} · you keep ≈ ${money(b.priceNGN * (max - p) / 100)}` : ''; };
+          const k = () => { const p = Number(pct.value); keep.textContent = p >= 1 ? `Per sale: affiliate ≈ ${money(sell(b) * p / 100)} · you keep ≈ ${money(sell(b) * (max - p) / 100)}` : ''; };
           pct.addEventListener('input', k); k();
           card.querySelectorAll('[data-sw]').forEach(c => c.addEventListener('click', () => {
             on = c.dataset.sw === '1'; cfg.hidden = !on;
@@ -1633,7 +1635,7 @@ html .menu{background:var(--c-bg,#fff) !important;-webkit-backdrop-filter:none !
       main.innerHTML = `${affTabs('invite')}
         ${hero('Affiliate', 'Invite one affiliate', 'Give a specific person their own commission on one of your books.')}
         <div class="card" style="margin-top:20px">
-          <div class="field"><label for="iB">Book</label><select id="iB">${d.books.map(b => `<option value="${escapeHtml(b.id)}">${escapeHtml(b.title)}</option>`).join('')}</select></div>
+          <div class="field"><label for="iB">Book</label><select id="iB">${live.filter(b => !b.isFree).map(b => `<option value="${escapeHtml(b.id)}">${escapeHtml(b.title)}</option>`).join('')}</select></div>
           <div class="field"><label for="iE">Affiliate’s email address</label><input id="iE" type="email" autocapitalize="off" autocomplete="off" placeholder="name@example.com"></div>
           <div class="field"><label for="iP">Commission (1–${max}%)</label><input id="iP" type="number" min="1" max="${max}" step="0.5" inputmode="decimal"></div>
           <div class="ds-s" style="margin-bottom:12px">We don’t send an email. The invitation shows on the <b>Products</b> page of their affiliate dashboard when they’re signed in with this email, and they accept it there.</div>
