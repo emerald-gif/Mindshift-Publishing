@@ -448,6 +448,7 @@ router.put('/api/publishing/books/:id/affiliate', requireUser, wrap(async (req, 
   if (!snap.exists || snap.data().authorUid !== req.uid) return res.status(404).json({ error: 'Book not found.' });
   const enabled = !!(req.body || {}).enabled;
   if (enabled && snap.data().isFree === true) return res.status(400).json({ error: 'A free book doesn’t pay commission, so it can’t have an affiliate program.' });
+  if (enabled && snap.data().status !== 'published') return res.status(400).json({ error: 'Publish this book first, then open it to affiliates.' });
   const terms = await getTerms();
   if (!enabled) { await ref.update({ affiliateEnabled: false, updatedAt: TS.now() }); return res.json({ ok: true }); }
   const pct = Number((req.body || {}).commissionPercent);
@@ -489,6 +490,7 @@ router.post('/api/publishing/affiliate/invites', requireUser, wrap(async (req, r
   const bookSnap = await db.collection('authorBooks').doc(String(bookId || '')).get();
   if (!bookSnap.exists || bookSnap.data().authorUid !== req.uid) return res.status(404).json({ error: 'Book not found.' });
   if (bookSnap.data().isFree === true) return res.status(400).json({ error: 'A free book doesn’t pay commission, so you can’t invite an affiliate for it.' });
+  if (bookSnap.data().status !== 'published') return res.status(400).json({ error: 'Publish this book first, then invite an affiliate.' });
   const terms = await getTerms(), max = Math.floor(terms.royaltyRate * 100);
   const pct = Number(commissionPercent);
   if (!Number.isFinite(pct) || pct < 1 || pct > max) return res.status(400).json({ error: `Commission must be between 1% and ${max}%.` });
